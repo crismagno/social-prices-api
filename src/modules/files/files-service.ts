@@ -5,6 +5,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { AmazonFilesService } from './amazon-files-service';
 import { IFilesServiceFactory } from './interfaces/files-service-factory.interface';
+import FilesEnum from './interfaces/files.enum';
 import { LocalFilesService } from './local-files-service';
 
 @Injectable()
@@ -37,20 +38,26 @@ export class FilesService {
 
 	//#region Public methods
 
+	/**
+	 * Stores a file in the folder of the part of the platform it belongs to;
+	 * one that belongs to none goes to the folder of the others.
+	 */
 	public async uploadFile(
 		file: Express.Multer.File,
+		folder: FilesEnum.Folder = FilesEnum.Folder.OTHER,
 	): Promise<AWS.S3.ManagedUpload.SendData> {
-		return this._filesServiceFactory.uploadFile(file);
+		return this._filesServiceFactory.uploadFile(file, folder);
 	}
 
 	public async uploadFiles(
 		files: Express.Multer.File[],
+		folder: FilesEnum.Folder = FilesEnum.Folder.OTHER,
 	): Promise<AWS.S3.ManagedUpload.SendData[]> {
 		const result: AWS.S3.ManagedUpload.SendData[] = [];
 
 		for await (const file of files) {
 			const responseUploadFile: AWS.S3.ManagedUpload.SendData =
-				await this.uploadFile(file);
+				await this.uploadFile(file, folder);
 			result.push(responseUploadFile);
 		}
 
@@ -59,13 +66,16 @@ export class FilesService {
 
 	public async getUploadFilesUrl(
 		files: Express.Multer.File[],
+		folder: FilesEnum.Folder = FilesEnum.Folder.OTHER,
 	): Promise<string[]> {
 		if (!files?.length) {
 			return [];
 		}
 
-		const result: AWS.S3.ManagedUpload.SendData[] =
-			await this.uploadFiles(files);
+		const result: AWS.S3.ManagedUpload.SendData[] = await this.uploadFiles(
+			files,
+			folder,
+		);
 
 		return result.map(
 			(responseFile: AWS.S3.ManagedUpload.SendData) => responseFile.Key,

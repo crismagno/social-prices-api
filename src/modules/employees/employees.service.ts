@@ -58,6 +58,7 @@ import {
 	IFileUploadTemplateErrorRow,
 } from '../files-uploads/interfaces/files-uploads.type';
 import { FilesService } from '../files/files-service';
+import FilesEnum from '../files/interfaces/files.enum';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SocketsGateway } from '../sockets/sockets.gateway';
 import TagsEnum from '../tags/interfaces/tags.enum';
@@ -276,7 +277,7 @@ export class EmployeesService {
 		let responseFile: ManagedUpload.SendData | null = null;
 
 		if (file) {
-			responseFile = await this._filesService.uploadFile(file);
+			responseFile = await this._filesService.uploadFile(file, FilesEnum.Folder.EMPLOYEES);
 		}
 
 		if (typeof createEmployeeDto.addresses === 'string') {
@@ -397,7 +398,7 @@ export class EmployeesService {
 		let responseFile: ManagedUpload.SendData | null = null;
 
 		if (file) {
-			responseFile = await this._filesService.uploadFile(file);
+			responseFile = await this._filesService.uploadFile(file, FilesEnum.Folder.EMPLOYEES);
 
 			$set.avatar = responseFile.Key;
 
@@ -522,7 +523,7 @@ export class EmployeesService {
 		const now: Date = new Date();
 
 		this._filesService
-			.getUploadFilesUrl(files)
+			.getUploadFilesUrl(files, FilesEnum.Folder.EMPLOYEES)
 			.then(async (filenames: string[]) => {
 				const filesUploads: IFileUpload[] =
 					await this._filesUploadsService.createMulti({

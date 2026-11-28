@@ -4,7 +4,9 @@ import * as AWS from 'aws-sdk';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { newFileOriginalname } from '../../shared/utils/global/global';
+import { isSafeFileKey, storedNameOf } from './files-keys';
 import { IFilesServiceFactory } from './interfaces/files-service-factory.interface';
+import FilesEnum from './interfaces/files.enum';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const path = require('path');
@@ -45,11 +47,16 @@ export class LocalFilesService implements IFilesServiceFactory {
 
 	public async uploadFile(
 		file: Express.Multer.File,
+		folder?: FilesEnum.Folder,
 	): Promise<AWS.S3.ManagedUpload.SendData> {
 		return new Promise((resolve, reject) => {
-			const filename: string = newFileOriginalname(file.originalname);
+			const filename: string = `${folder ?? ''}${newFileOriginalname(
+				storedNameOf(file.originalname),
+			)}`;
 
 			const filePath: string = `${this.filesFolderPath}${filename}`;
+
+			fs.mkdirSync(path.dirname(filePath), { recursive: true });
 
 			fs.writeFile(filePath, file.buffer, (err: any) => {
 				if (err) {
@@ -71,7 +78,8 @@ export class LocalFilesService implements IFilesServiceFactory {
 	}
 
 	public async deleteFile(filename: string): Promise<any | null> {
-		if (!filename) return null;
+		// A key is a name in a folder here: never a way to another path.
+		if (!isSafeFileKey(filename)) return null;
 
 		return new Promise((resolve) => {
 			const filePath: string = `${this.filesFolderPath}${filename}`;
@@ -92,7 +100,7 @@ export class LocalFilesService implements IFilesServiceFactory {
 	public async getFileBufferByFilename(
 		filename: string,
 	): Promise<Buffer | null> {
-		if (!filename) return null;
+		if (!isSafeFileKey(filename)) return null;
 
 		const filePath: string = `${this.filesFolderPath}${filename}`;
 

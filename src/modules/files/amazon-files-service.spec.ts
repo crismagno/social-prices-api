@@ -1,4 +1,5 @@
 import { AmazonFilesService } from './amazon-files-service';
+import FilesEnum from './interfaces/files.enum';
 
 const upload = jest.fn();
 const getObject = jest.fn();
@@ -62,5 +63,38 @@ describe('AmazonFilesService', () => {
 
 		expect(getObject.mock.calls[0][0].Key).toBe('chat/a.png');
 		expect(deleteObject.mock.calls[0][0].Key).toBe('chat/a.png');
+	});
+
+	it("puts a part's file in its folder, and keeps the folder in the key", async () => {
+		const service = new AmazonFilesService();
+
+		const stored = await service.uploadFile(file, FilesEnum.Folder.PRODUCTS);
+		const params = upload.mock.calls[0][0];
+
+		expect(stored.Key).toMatch(/^products\/foto-.+\.png$/);
+		expect(params.Key).toBe(stored.Key);
+		expect(params.ACL).toBe('public-read');
+	});
+
+	it('reads and removes a key with its folder, and an old one without', async () => {
+		const service = new AmazonFilesService();
+
+		await service.getFileBufferByFilename('products/a.png');
+		await service.deleteFile('old.png');
+
+		expect(getObject.mock.calls[0][0].Key).toBe('products/a.png');
+		expect(deleteObject.mock.calls[0][0].Key).toBe('old.png');
+	});
+
+	it('never lets a sent name make a path', async () => {
+		const service = new AmazonFilesService();
+
+		const stored = await service.uploadFile(
+			{ ...file, originalname: '../../etc/foto.png' },
+			FilesEnum.Folder.USERS,
+		);
+
+		expect(stored.Key.startsWith('users/')).toBe(true);
+		expect(stored.Key.split('/')).toHaveLength(2);
 	});
 });

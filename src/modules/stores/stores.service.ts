@@ -19,6 +19,7 @@ import {
 	ITableStateResponse,
 } from '../../shared/utils/table/table-state.interface';
 import { FilesService } from '../files/files-service';
+import FilesEnum from '../files/interfaces/files.enum';
 import { NotificationsService } from '../notifications/notifications.service';
 import { IUser } from '../users/interfaces/user.interface';
 import { UsersService } from '../users/users.service';
@@ -191,7 +192,7 @@ export class StoresService {
 
 		if (file) {
 			const responseFile: ManagedUpload.SendData =
-				await this._filesService.uploadFile(file);
+				await this._filesService.uploadFile(file, FilesEnum.Folder.STORES);
 
 			logo = responseFile.Key;
 		}
@@ -317,7 +318,10 @@ export class StoresService {
 		let responseFile: ManagedUpload.SendData | null = null;
 
 		if (file) {
-			responseFile = await this._filesService.uploadFile(file);
+			responseFile = await this._filesService.uploadFile(
+				file,
+				FilesEnum.Folder.STORES,
+			);
 			$set.logo = responseFile.Key;
 
 			await this._filesService.deleteFile(store.logo);

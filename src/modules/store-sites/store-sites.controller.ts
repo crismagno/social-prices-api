@@ -24,6 +24,7 @@ import AppsEnum from '../apps/interfaces/apps.enum';
 import { AuthPayload } from '../auth/decorators/current-user.decorator';
 import { IAuthPayload } from '../auth/interfaces/auth.types';
 import { FilesService } from '../files/files-service';
+import FilesEnum from '../files/interfaces/files.enum';
 import SaveStoreSiteDto from './interfaces/dto/saveStoreSite.dto';
 import { IStoreSite } from './interfaces/store-site.interface';
 import StoreSitesEnum from './interfaces/store-sites.enum';
@@ -132,7 +133,10 @@ export class StoreSitesController {
 			});
 		}
 
-		const [url]: string[] = await this._filesService.getUploadFilesUrl(files);
+		const [url]: string[] = await this._filesService.getUploadFilesUrl(
+			files,
+			FilesEnum.Folder.SITES,
+		);
 
 		return { url };
 	}
@@ -161,7 +165,10 @@ export class StoreSitesController {
 			});
 		}
 
-		const [url]: string[] = await this._filesService.getUploadFilesUrl(files);
+		const [url]: string[] = await this._filesService.getUploadFilesUrl(
+			files,
+			FilesEnum.Folder.SITES,
+		);
 
 		return { url };
 	}

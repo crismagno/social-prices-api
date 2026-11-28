@@ -22,6 +22,7 @@ import EmployeesEnum from '../employees/interfaces/employees.enum';
 import { FeatureLimitsService } from '../feature-limits/feature-limits.service';
 import FeatureLimitsEnum from '../feature-limits/interfaces/feature-limits.enum';
 import { FilesService } from '../files/files-service';
+import FilesEnum from '../files/interfaces/files.enum';
 import {
 	QuickMessageBlockInputDto,
 	QuickMessageUpsertDto,
@@ -600,7 +601,10 @@ export class QuickMessagesService {
 
 				const { fileIndex, ...rest } = block;
 
-				const upload = await this._filesService.uploadFile(files[fileIndex]);
+				const upload = await this._filesService.uploadFile(
+					files[fileIndex],
+					FilesEnum.Folder.MESSAGES,
+				);
 
 				uploadedKeys.push(upload.Key);
 

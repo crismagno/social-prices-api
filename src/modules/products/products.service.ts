@@ -60,6 +60,7 @@ import {
 	IFileUploadTemplateErrorRow,
 } from '../files-uploads/interfaces/files-uploads.type';
 import { FilesService } from '../files/files-service';
+import FilesEnum from '../files/interfaces/files.enum';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ProductItemsService } from '../product-items/product-items.service';
 import { SocketsGateway } from '../sockets/sockets.gateway';
@@ -295,8 +296,10 @@ export class ProductsService {
 			createProductDto.colors = JSON.parse(createProductDto.colors);
 		}
 
-		const filesUrl: string[] =
-			await this._filesService.getUploadFilesUrl(files);
+		const filesUrl: string[] = await this._filesService.getUploadFilesUrl(
+			files,
+			FilesEnum.Folder.PRODUCTS,
+		);
 
 		const now: Date = new Date();
 
@@ -389,8 +392,10 @@ export class ProductsService {
 			updateProductDto.colors = JSON.parse(updateProductDto.colors);
 		}
 
-		const filesUrl: string[] =
-			await this._filesService.getUploadFilesUrl(files);
+		const filesUrl: string[] = await this._filesService.getUploadFilesUrl(
+			files,
+			FilesEnum.Folder.PRODUCTS,
+		);
 
 		product.filesUrl = product.filesUrl.filter(
 			(fileUrl: string) =>
@@ -512,7 +517,7 @@ export class ProductsService {
 		const now: Date = new Date();
 
 		this._filesService
-			.getUploadFilesUrl(files)
+			.getUploadFilesUrl(files, FilesEnum.Folder.PRODUCTS)
 			.then(async (filenames: string[]) => {
 				const filesUploads: IFileUpload[] =
 					await this._filesUploadsService.createMulti({

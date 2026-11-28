@@ -92,6 +92,7 @@ import {
 	IFileUploadTemplateErrorRow,
 } from '../files-uploads/interfaces/files-uploads.type';
 import { FilesService } from '../files/files-service';
+import FilesEnum from '../files/interfaces/files.enum';
 import { NotificationsService } from '../notifications/notifications.service';
 import { IProductItem } from '../product-items/interfaces/product-item.interface';
 import { ProductItemsService } from '../product-items/product-items.service';
@@ -966,8 +967,10 @@ export class SalesService {
 				return sale;
 			}
 
-			const filesUrl: string[] =
-				await this._filesService.getUploadFilesUrl(files);
+			const filesUrl: string[] = await this._filesService.getUploadFilesUrl(
+				files,
+				FilesEnum.Folder.SALES,
+			);
 
 			sale.filesUrl = sale.filesUrl.filter(
 				(fileUrl: string) =>
@@ -2676,7 +2679,7 @@ export class SalesService {
 		const now: Date = new Date();
 
 		this._filesService
-			.getUploadFilesUrl(files)
+			.getUploadFilesUrl(files, FilesEnum.Folder.SALES)
 			.then(async (filenames: string[]) => {
 				const filesUploads: IFileUpload[] =
 					await this._filesUploadsService.createMulti({

@@ -5,7 +5,9 @@ import { PromiseResult } from 'aws-sdk/lib/request';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { newFileOriginalname } from '../../shared/utils/global/global';
+import { storedNameOf } from './files-keys';
 import { IFilesServiceFactory } from './interfaces/files-service-factory.interface';
+import FilesEnum from './interfaces/files.enum';
 
 @Injectable()
 export class AmazonFilesService implements IFilesServiceFactory {
@@ -53,10 +55,14 @@ export class AmazonFilesService implements IFilesServiceFactory {
 
 	public async uploadFile(
 		file: Express.Multer.File,
+		folder?: FilesEnum.Folder,
 	): Promise<AWS.S3.ManagedUpload.SendData> {
 		const { originalname, buffer, mimetype } = file;
 
-		const filename: string = newFileOriginalname(originalname);
+		// The part's folder, when it has one, is part of the key that is kept.
+		const filename: string = `${folder ?? ''}${newFileOriginalname(
+			storedNameOf(originalname),
+		)}`;
 
 		const response: AWS.S3.ManagedUpload.SendData = await this._s3upload(
 			buffer,
@@ -65,7 +71,7 @@ export class AmazonFilesService implements IFilesServiceFactory {
 			mimetype,
 		);
 
-		// The name without the folder, as it is asked for later.
+		// The key without this service's own folder, as it is asked for later.
 		return { ...response, Key: filename };
 	}
 

@@ -1,6 +1,7 @@
 import { Response } from 'express';
 
 import {
+	BadRequestException,
 	Controller,
 	Get,
 	InternalServerErrorException,
@@ -11,6 +12,7 @@ import {
 } from '@nestjs/common';
 
 import { ValidationParamsPipe } from '../../shared/pipes/validation-params-pipe';
+import { fileNameOfKey, isSafeFileKey } from './files-keys';
 import { FilesService } from './files-service';
 
 @Controller('api/v1/files')
@@ -23,6 +25,11 @@ export class FilesController {
 		@Param('filename', ValidationParamsPipe) filename: string,
 		@Res() res: Response,
 	): Promise<any> {
+		// A key may carry its folder ("products/a.png"): sent encoded, one segment.
+		if (!isSafeFileKey(filename)) {
+			throw new BadRequestException('Invalid file name.');
+		}
+
 		const fileBuffer: Buffer | null =
 			await this._filesService.getFileBufferByFilename(filename);
 
@@ -33,7 +40,7 @@ export class FilesController {
 		}
 
 		res.set({
-			'Content-Disposition': `attachment; filename=${filename}`,
+			'Content-Disposition': `attachment; filename=${fileNameOfKey(filename)}`,
 		});
 
 		res.send(fileBuffer);

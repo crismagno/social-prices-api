@@ -21,6 +21,7 @@ import {
 import { createUsernameByEmail } from '../../shared/utils/global/global';
 import { CodesService } from '../codes/codes.service';
 import { FilesService } from '../files/files-service';
+import FilesEnum from '../files/interfaces/files.enum';
 import { INotificationResponse } from '../notifications/interfaces/notification.types';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ISoftDelete } from '../../shared/common/soft-delete/soft-delete.interface';
@@ -392,7 +393,7 @@ export class UsersService {
 		const user: IUser = await this.findOneByIdOrFail(userId);
 
 		const response: ManagedUpload.SendData =
-			await this._filesService.uploadFile(file);
+			await this._filesService.uploadFile(file, FilesEnum.Folder.USERS);
 
 		await this._filesService.deleteFile(user.avatar);
 
