@@ -127,6 +127,11 @@ export interface ISaleFileUploadTemplateRow {
 	noteToCustomer?: string;
 	sendCustomerNotifications?: string; // YES or NO
 	completedAt?: string;
+	idNumber?: string;
+	cpf?: string;
+	cnpj?: string;
+	categories?: string;
+	trackingNumber?: string;
 }
 
 export interface IFiltersDownloadSales {

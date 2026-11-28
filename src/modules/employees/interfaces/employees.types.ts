@@ -36,6 +36,8 @@ export interface IEmployeeFileUploadTemplateRow {
 	phoneType?: string;
 	phoneNumber?: string | number;
 	phoneMessengers?: string;
+	idNumber?: string;
+	cpf?: string;
 }
 
 export interface IFiltersDownloadEmployees {

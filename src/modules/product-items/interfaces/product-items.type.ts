@@ -1,8 +1,10 @@
+import { IProductUploadExtrasRow } from '../../products/product-upload-extras';
 import {
 	TTableStateSortOrder,
 } from '../../../shared/utils/table/table-state.interface';
 
-export interface IProductItemFileUploadTemplateRow {
+export interface IProductItemFileUploadTemplateRow
+	extends IProductUploadExtrasRow {
 	rowNumber: number;
 	image?: string;
 	name: string;
@@ -39,6 +41,10 @@ export interface IFiltersDownloadProductItems {
 	storeIds: string[];
 	productIds: string[];
 	isActive: boolean | null;
+	/** Only the default item of each product, or only the others. */
+	isDefault?: boolean | null;
+	/** Part of where the item is kept. */
+	location?: string | null;
 	sortField: string;
 	sortOrder: TTableStateSortOrder;
 }

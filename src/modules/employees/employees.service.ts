@@ -574,6 +574,8 @@ export class EmployeesService {
 								phoneType: 'Phone Type',
 								phoneNumber: 'Phone Number',
 								phoneMessengers: 'Phone Messengers',
+								idNumber: 'ID Number',
+								cpf: 'CPF',
 								other: 'Other',
 							},
 						};
@@ -728,6 +730,8 @@ export class EmployeesService {
 			cpf: 'CPF',
 			addresses: 'Addresses',
 			phones: 'Phones',
+			status: 'Status',
+			username: 'Username',
 			createdAt: 'Created At',
 		};
 
@@ -793,6 +797,8 @@ export class EmployeesService {
 				cpf: employee.cpf,
 				addresses: addresses,
 				phones: phones,
+				status: employee.status,
+				username: employee.username,
 				createdAt: employee.createdAt,
 			});
 		}
@@ -859,9 +865,13 @@ export class EmployeesService {
 			const phoneType: string = row.getCell('R')?.text?.trim();
 			const phoneNumber: string = row.getCell('S')?.text?.trim();
 			const phoneMessengers: string = row.getCell('T')?.text?.trim();
+			const idNumber: string = row.getCell('U')?.text?.trim();
+			const cpf: string = row.getCell('V')?.text?.trim();
 
 			employeeFileUploadTemplateRows.push({
 				rowNumber,
+				idNumber,
+				cpf,
 				name,
 				password,
 				level,
@@ -1081,6 +1091,10 @@ export class EmployeesService {
 						? (employeeFileUploadTemplateRow.level.toUpperCase() as EmployeesEnum.Level)
 						: employeeToUpdate.level;
 					employeeToUpdate.password = hashPassword;
+					employeeToUpdate.idNumber =
+						employeeFileUploadTemplateRow.idNumber || employeeToUpdate.idNumber;
+					employeeToUpdate.cpf =
+						employeeFileUploadTemplateRow.cpf || employeeToUpdate.cpf;
 
 					await this._employeeModel.updateOne(
 						{
@@ -1101,8 +1115,8 @@ export class EmployeesService {
 							? (employeeFileUploadTemplateRow.gender.toUpperCase() as PersonEnum.Gender)
 							: PersonEnum.Gender.OTHER,
 						about: employeeFileUploadTemplateRow.about,
-						idNumber: null,
-						cpf: null,
+						idNumber: employeeFileUploadTemplateRow.idNumber || null,
+						cpf: employeeFileUploadTemplateRow.cpf || null,
 						phoneNumbers,
 						tagsIds: tagsIds as any[],
 						userId: userId as any,

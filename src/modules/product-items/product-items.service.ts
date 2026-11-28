@@ -25,6 +25,11 @@ import { schemasName } from '../../infra/database/mongo/schemas';
 import CommonEnum from '../../shared/common/global/common.enum';
 import { parseDynamicFields } from '../../shared/common/dynamic-field/dynamic-field.utils';
 import { parsePricing } from '../../shared/common/pricing/pricing.utils';
+import {
+	PRODUCT_EXTRAS_DOWNLOAD_COLUMNS,
+	productExtrasCellsOf,
+	productUploadExtrasOf,
+} from '../products/product-upload-extras';
 import { parseToDate } from '../../shared/utils/dates/dates.utils';
 import { valueOrCreateUniqueSuffix } from '../../shared/utils/global/global';
 import {
@@ -638,6 +643,12 @@ export class ProductItemsService {
 								dimensionThickness: 'Dimension Thickness',
 								dimensionVolume: 'Dimension Volume',
 								dimensionWeight: 'Dimension Weight',
+								location: 'Location',
+								cost: 'Cost',
+								variableExpensesPercentage: 'Variable Expenses %',
+								fixedExpensesPercentage: 'Fixed Expenses %',
+								profitPercentage: 'Profit %',
+								dynamicFields: 'Dynamic Fields',
 								other: 'Other',
 							},
 						};
@@ -770,6 +781,14 @@ export class ProductItemsService {
 			filter.isActive = filters.isActive;
 		}
 
+		if (!isNil(filters.isDefault)) {
+			filter.isDefault = filters.isDefault;
+		}
+
+		if (filters.location?.trim()) {
+			filter.location = new RegExp(escapeRegExp(filters.location.trim()), 'i');
+		}
+
 		const productItems: IProductItem[] = await this._productItemModel
 			.find(
 				filter,
@@ -824,6 +843,7 @@ export class ProductItemsService {
 			dimensionThickness: 'Dimension Thickness',
 			dimensionVolume: 'Dimension Volume',
 			dimensionWeight: 'Dimension Weight',
+			...PRODUCT_EXTRAS_DOWNLOAD_COLUMNS,
 			productName: 'Product Name',
 			productBarcode: 'Product Barcode',
 			QRCode: 'QRCode',
@@ -923,6 +943,7 @@ export class ProductItemsService {
 				dimensionThickness: productItem.dimensions?.thickness || '',
 				dimensionVolume: productItem.dimensions?.volume || '',
 				dimensionWeight: productItem.dimensions?.weight || '',
+				...productExtrasCellsOf(productItem),
 				productName: relatedProduct?.name || '',
 				productBarcode: relatedProduct?.barcode || '',
 				QRCode: productItem.QRCode,
@@ -1010,6 +1031,12 @@ export class ProductItemsService {
 
 			productItemFileUploadTemplateRows.push({
 				rowNumber,
+				location: row.getCell('Z')?.text?.trim(),
+				cost: row.getCell('AA')?.text?.trim(),
+				variableExpensesPercentage: row.getCell('AB')?.text?.trim(),
+				fixedExpensesPercentage: row.getCell('AC')?.text?.trim(),
+				profitPercentage: row.getCell('AD')?.text?.trim(),
+				dynamicFields: row.getCell('AE')?.text?.trim(),
 				image,
 				name,
 				barcode,
@@ -1100,6 +1127,14 @@ export class ProductItemsService {
 						property: 'quantity',
 					});
 				}
+
+				const { extras, errors: extrasErrors } = productUploadExtrasOf(
+					productItemFileUploadTemplateRow,
+				);
+
+				fileUploadTemplateErrorRow.reasons.push(
+					...(extrasErrors as typeof fileUploadTemplateErrorRow.reasons),
+				);
 
 				if (fileUploadTemplateErrorRow.reasons.length > 0) {
 					fileUploadTemplateErrorRows.push(fileUploadTemplateErrorRow);
@@ -1226,6 +1261,14 @@ export class ProductItemsService {
 							: productItemToUpdate.dimensions?.weight ?? null,
 					};
 
+					productItemToUpdate.location =
+						extras.location ?? productItemToUpdate.location;
+					productItemToUpdate.pricing =
+						extras.pricing ?? productItemToUpdate.pricing;
+					productItemToUpdate.dynamicFields = extras.dynamicFields.length
+						? extras.dynamicFields
+						: productItemToUpdate.dynamicFields;
+
 					await this.updateOne(
 						{
 							_id: new Types.ObjectId(productItemToUpdate._id),
@@ -1240,7 +1283,8 @@ export class ProductItemsService {
 				} else {
 					productItemsToCreate.push({
 						name: productItemFileUploadTemplateRow.name,
-						dynamicFields: [],
+						dynamicFields: extras.dynamicFields,
+						pricing: extras.pricing,
 						tagsIds: tagsIds as any[],
 						storeIds: storeIds as any[],
 						createdAt: now,
@@ -1272,7 +1316,7 @@ export class ProductItemsService {
 						uploadFilename: filename,
 						previousBarcodes: [],
 						brand: productItemFileUploadTemplateRow.brand || null,
-						location: null,
+						location: extras.location,
 						historicPrices: [],
 						releaseDate: productItemFileUploadTemplateRow.releaseDate
 							? parseToDate(productItemFileUploadTemplateRow.releaseDate)

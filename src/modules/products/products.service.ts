@@ -25,7 +25,13 @@ import { schemasName } from '../../infra/database/mongo/schemas';
 import CommonEnum from '../../shared/common/global/common.enum';
 import { parseDynamicFields } from '../../shared/common/dynamic-field/dynamic-field.utils';
 import { parsePricing } from '../../shared/common/pricing/pricing.utils';
-import { parseYearRange } from './product-year-range';
+import { isUploadYear, parseYearRange } from './product-year-range';
+import {
+	PRODUCT_EXTRAS_DOWNLOAD_COLUMNS,
+	productExtrasCellsOf,
+	productUploadExtrasOf,
+	productYearFilterOf,
+} from './product-upload-extras';
 import { parseToDate } from '../../shared/utils/dates/dates.utils';
 import { valueOrCreateUniqueSuffix } from '../../shared/utils/global/global';
 import { unFreezeData } from '../../shared/utils/objects/objects';
@@ -563,6 +569,14 @@ export class ProductsService {
 								dimensionThickness: 'Dimension Thickness',
 								dimensionVolume: 'Dimension Volume',
 								dimensionWeight: 'Dimension Weight',
+								location: 'Location',
+								yearFrom: 'Year From',
+								yearTo: 'Year To',
+								cost: 'Cost',
+								variableExpensesPercentage: 'Variable Expenses %',
+								fixedExpensesPercentage: 'Fixed Expenses %',
+								profitPercentage: 'Profit %',
+								dynamicFields: 'Dynamic Fields',
 								other: 'Other',
 							},
 						};
@@ -686,6 +700,12 @@ export class ProductsService {
 			filter.isActive = filters.isActive;
 		}
 
+		if (filters.location?.trim()) {
+			filter.location = new RegExp(escapeRegExp(filters.location.trim()), 'i');
+		}
+
+		Object.assign(filter, productYearFilterOf(filters.year) ?? {});
+
 		const products: IProduct[] = await this._productModel.find(
 			filter,
 			null,
@@ -738,6 +758,7 @@ export class ProductsService {
 			dimensionThickness: 'Dimension Thickness',
 			dimensionVolume: 'Dimension Volume',
 			dimensionWeight: 'Dimension Weight',
+			...PRODUCT_EXTRAS_DOWNLOAD_COLUMNS,
 			QRCode: 'QRCode',
 			createdAt: 'Created At',
 			updatedAt: 'Updated At',
@@ -833,6 +854,7 @@ export class ProductsService {
 				dimensionThickness: product.dimensions?.thickness || '',
 				dimensionVolume: product.dimensions?.volume || '',
 				dimensionWeight: product.dimensions?.weight || '',
+				...productExtrasCellsOf(product),
 				QRCode: product.QRCode,
 				createdAt: product.createdAt,
 				updatedAt: product.updatedAt,
@@ -917,6 +939,14 @@ export class ProductsService {
 
 			productFileUploadTemplateRows.push({
 				rowNumber,
+				location: row.getCell('Z')?.text?.trim(),
+				yearFrom: row.getCell('AA')?.text?.trim(),
+				yearTo: row.getCell('AB')?.text?.trim(),
+				cost: row.getCell('AC')?.text?.trim(),
+				variableExpensesPercentage: row.getCell('AD')?.text?.trim(),
+				fixedExpensesPercentage: row.getCell('AE')?.text?.trim(),
+				profitPercentage: row.getCell('AF')?.text?.trim(),
+				dynamicFields: row.getCell('AG')?.text?.trim(),
 				image,
 				name,
 				barcode,
@@ -1006,6 +1036,34 @@ export class ProductsService {
 						property: 'quantity',
 					});
 				}
+
+				const { extras, errors: extrasErrors } = productUploadExtrasOf(
+					productFileUploadTemplateRow,
+				);
+
+				fileUploadTemplateErrorRow.reasons.push(
+					...(extrasErrors as typeof fileUploadTemplateErrorRow.reasons),
+				);
+
+				for (const [property, label] of [
+					['yearFrom', 'Year From'],
+					['yearTo', 'Year To'],
+				] as const) {
+					const year: string | undefined =
+						productFileUploadTemplateRow[property];
+
+					if (year && !isUploadYear(year)) {
+						fileUploadTemplateErrorRow.reasons.push({
+							message: `${label} invalid!`,
+							property,
+						});
+					}
+				}
+
+				const yearRange = parseYearRange({
+					from: productFileUploadTemplateRow.yearFrom,
+					to: productFileUploadTemplateRow.yearTo,
+				});
 
 				if (fileUploadTemplateErrorRow.reasons.length > 0) {
 					fileUploadTemplateErrorRows.push(fileUploadTemplateErrorRow);
@@ -1134,6 +1192,14 @@ export class ProductsService {
 							: productToUpdate.dimensions?.weight ?? null,
 					};
 
+					productToUpdate.location =
+						extras.location ?? productToUpdate.location;
+					productToUpdate.pricing = extras.pricing ?? productToUpdate.pricing;
+					productToUpdate.dynamicFields = extras.dynamicFields.length
+						? extras.dynamicFields
+						: productToUpdate.dynamicFields;
+					productToUpdate.yearRange = yearRange ?? productToUpdate.yearRange;
+
 					const updatedProduct: IProduct = await this.updateOne(
 						{
 							_id: new Types.ObjectId(productToUpdate._id),
@@ -1154,7 +1220,8 @@ export class ProductsService {
 				} else {
 					productsToCreate.push({
 						name: productFileUploadTemplateRow.name,
-						dynamicFields: [],
+						dynamicFields: extras.dynamicFields,
+						pricing: extras.pricing,
 						tagsIds: tagsIds as any[],
 						storeIds: storeIds as any[],
 						createdAt: now,
@@ -1183,7 +1250,7 @@ export class ProductsService {
 						uploadFilename: filename,
 						previousBarcodes: [],
 						brand: productFileUploadTemplateRow.brand || null,
-						location: null,
+						location: extras.location,
 						historicPrices: [],
 						releaseDate: productFileUploadTemplateRow.releaseDate
 							? parseToDate(productFileUploadTemplateRow.releaseDate)
@@ -1197,8 +1264,7 @@ export class ProductsService {
 									.map((c) => c.trim())
 									.filter((c) => c)
 							: [],
-						// The upload template has no years: set on the product itself.
-						yearRange: null,
+						yearRange,
 						dimensions: {
 							size: productFileUploadTemplateRow.dimensionSize || null,
 							height: productFileUploadTemplateRow.dimensionHeight

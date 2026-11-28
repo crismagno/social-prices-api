@@ -55,7 +55,12 @@ export class SalesValidationService {
 			row.getCell('AE')?.text?.trim() !== 'Sale Number Manual' ||
 			row.getCell('AF')?.text?.trim() !== 'Note to Customer' ||
 			row.getCell('AG')?.text?.trim() !== 'Send Customer Notifications' ||
-			row.getCell('AH')?.text?.trim() !== 'Completed At'
+			row.getCell('AH')?.text?.trim() !== 'Completed At' ||
+			row.getCell('AI')?.text?.trim() !== 'ID Number' ||
+			row.getCell('AJ')?.text?.trim() !== 'CPF' ||
+			row.getCell('AK')?.text?.trim() !== 'CNPJ' ||
+			row.getCell('AL')?.text?.trim() !== 'Categories' ||
+			row.getCell('AM')?.text?.trim() !== 'Tracking Number'
 		) {
 			throw new Error('Invalid template.');
 		}

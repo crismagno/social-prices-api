@@ -49,7 +49,15 @@ export class ProductsValidationService {
 			row.getCell('V')?.text?.trim() !== 'Dimension Diameter' ||
 			row.getCell('W')?.text?.trim() !== 'Dimension Thickness' ||
 			row.getCell('X')?.text?.trim() !== 'Dimension Volume' ||
-			row.getCell('Y')?.text?.trim() !== 'Dimension Weight'
+			row.getCell('Y')?.text?.trim() !== 'Dimension Weight' ||
+			row.getCell('Z')?.text?.trim() !== 'Location' ||
+			row.getCell('AA')?.text?.trim() !== 'Year From' ||
+			row.getCell('AB')?.text?.trim() !== 'Year To' ||
+			row.getCell('AC')?.text?.trim() !== 'Cost' ||
+			row.getCell('AD')?.text?.trim() !== 'Variable Expenses %' ||
+			row.getCell('AE')?.text?.trim() !== 'Fixed Expenses %' ||
+			row.getCell('AF')?.text?.trim() !== 'Profit %' ||
+			row.getCell('AG')?.text?.trim() !== 'Dynamic Fields'
 		) {
 			throw new Error('Invalid template.');
 		}

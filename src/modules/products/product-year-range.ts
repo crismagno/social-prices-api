@@ -17,6 +17,9 @@ const yearOf = (value: unknown): number | null => {
 	return Number.isInteger(year) && year >= min && year <= max ? year : null;
 };
 
+/** Whether a cell of the upload holds a year a product can be for. */
+export const isUploadYear = (value: string): boolean => yearOf(value) !== null;
+
 /**
  * The years a product is for, whatever was sent: as it is, or as the text a
  * form with files sends it in. A year that cannot be one is left out; with

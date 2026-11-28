@@ -28,12 +28,17 @@ export interface ICustomerFileUploadTemplateRow {
 	phoneType?: string;
 	phoneNumber?: string | number;
 	phoneMessengers?: string;
+	idNumber?: string;
+	cpf?: string;
+	cnpj?: string;
 }
 
 export interface IFiltersDownloadCustomers {
 	search: string;
 	gender: PersonEnum.Gender;
 	tagsIds: string[];
+	/** Customers of any of these stores. */
+	storeIds?: string[];
 	sortField: string;
 	sortOrder: TTableStateSortOrder;
 }

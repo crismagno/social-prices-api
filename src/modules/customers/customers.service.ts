@@ -69,6 +69,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { SocketsGateway } from '../sockets/sockets.gateway';
 import TagsEnum from '../tags/interfaces/tags.enum';
 import { ITag } from '../tags/interfaces/tags.interface';
+import { IStore } from '../stores/interfaces/store.interface';
 import { StoresService } from '../stores/stores.service';
 import { TagsService } from '../tags/tags.service';
 import { IUser } from '../users/interfaces/user.interface';
@@ -670,6 +671,9 @@ export class CustomersService {
 								phoneType: 'Phone Type',
 								phoneNumber: 'Phone Number',
 								phoneMessengers: 'Phone Messengers',
+								idNumber: 'ID Number',
+								cpf: 'CPF',
+								cnpj: 'CNPJ',
 								other: 'Other',
 							},
 						};
@@ -767,7 +771,23 @@ export class CustomersService {
 				{
 					email: search,
 				},
+				{
+					uniqName: search,
+				},
+				{
+					idNumber: search,
+				},
+				{
+					cpf: search,
+				},
+				{
+					cnpj: search,
+				},
 			];
+		}
+
+		if (filters.storeIds?.length) {
+			filter.storesIds = { $in: arrayStringToObjectId(filters.storeIds) };
 		}
 
 		if (filters.gender) {
@@ -792,6 +812,9 @@ export class CustomersService {
 			TagsEnum.Type.CUSTOMER,
 		);
 
+		const stores: IStore[] =
+			await this._storesService.findByUserId(ownerUserId);
+
 		const workbook: ExcelJS.Workbook = new ExcelJS.Workbook();
 		const worksheet: ExcelJS.Worksheet = workbook.addWorksheet('Data');
 
@@ -805,6 +828,8 @@ export class CustomersService {
 			idNumber: 'ID Number',
 			cpf: 'CPF',
 			cnpj: 'CNPJ',
+			stores: 'Stores',
+			invitedAt: 'Invited At',
 			addresses: 'Addresses',
 			phones: 'Phones',
 			createdAt: 'Created At',
@@ -871,6 +896,16 @@ export class CustomersService {
 				idNumber: customer.idNumber,
 				cpf: customer.cpf,
 				cnpj: customer.cnpj,
+				stores: (customer.storesIds ?? [])
+					.map(
+						(storeId) =>
+							stores.find(
+								(store: IStore) => String(store._id) === String(storeId),
+							)?.name,
+					)
+					.filter(Boolean)
+					.join(', '),
+				invitedAt: customer.invitedAt ?? '',
 				addresses: addresses,
 				phones: phones,
 				createdAt: customer.createdAt,
@@ -1077,9 +1112,15 @@ export class CustomersService {
 			const phoneType: string = row.getCell('P')?.text?.trim();
 			const phoneNumber: string = row.getCell('Q')?.text?.trim();
 			const phoneMessengers: string = row.getCell('R')?.text?.trim();
+			const idNumber: string = row.getCell('S')?.text?.trim();
+			const cpf: string = row.getCell('T')?.text?.trim();
+			const cnpj: string = row.getCell('U')?.text?.trim();
 
 			customerFileUploadTemplateRows.push({
 				rowNumber,
+				idNumber,
+				cpf,
+				cnpj,
 				name,
 				about,
 				address1,
@@ -1266,6 +1307,12 @@ export class CustomersService {
 						customerFileUploadTemplateRow.about ?? customerToUpdate.about;
 					customerToUpdate.phoneNumbers = phoneNumbers;
 					customerToUpdate.addresses = addresses;
+					customerToUpdate.idNumber =
+						customerFileUploadTemplateRow.idNumber || customerToUpdate.idNumber;
+					customerToUpdate.cpf =
+						customerFileUploadTemplateRow.cpf || customerToUpdate.cpf;
+					customerToUpdate.cnpj =
+						customerFileUploadTemplateRow.cnpj || customerToUpdate.cnpj;
 
 					await this._customerModel.updateOne(
 						{
@@ -1278,9 +1325,9 @@ export class CustomersService {
 				} else {
 					customersToCreate.push({
 						avatar: null,
-						idNumber: null,
-						cpf: null,
-						cnpj: null,
+						idNumber: customerFileUploadTemplateRow.idNumber || null,
+						cpf: customerFileUploadTemplateRow.cpf || null,
+						cnpj: customerFileUploadTemplateRow.cnpj || null,
 						name: customerFileUploadTemplateRow.name,
 						email: customerFileUploadTemplateRow.email,
 						birthDate: birthDate,

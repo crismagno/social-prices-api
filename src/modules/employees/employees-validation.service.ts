@@ -41,7 +41,9 @@ export class EmployeesValidationService {
 			row.getCell('Q')?.text?.trim() !== 'Address Types' ||
 			row.getCell('R')?.text?.trim() !== 'Phone Type' ||
 			row.getCell('S')?.text?.trim() !== 'Phone Number' ||
-			row.getCell('T')?.text?.trim() !== 'Phone Messengers'
+			row.getCell('T')?.text?.trim() !== 'Phone Messengers' ||
+			row.getCell('U')?.text?.trim() !== 'ID Number' ||
+			row.getCell('V')?.text?.trim() !== 'CPF'
 		) {
 			throw new Error('Invalid template.');
 		}

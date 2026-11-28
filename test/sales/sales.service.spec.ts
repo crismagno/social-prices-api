@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 import { schemasName } from '../../src/infra/database/mongo/schemas';
 import HashCrypt from '../../src/infra/hash-crypt/hash-crypt';
+import { CategoriesService } from '../../src/modules/categories/categories.service';
 import { CountersService } from '../../src/modules/counters/counters.service';
 import { CustomersService } from '../../src/modules/customers/customers.service';
 import { EmployeesService } from '../../src/modules/employees/employees.service';
@@ -46,6 +47,7 @@ describe('SalesService - find', () => {
 			EmployeesService,
 			HashCrypt,
 			SiteOrderApprovalService,
+			CategoriesService,
 		];
 
 		const module: TestingModule = await Test.createTestingModule({

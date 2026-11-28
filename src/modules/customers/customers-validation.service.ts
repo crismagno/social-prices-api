@@ -39,7 +39,10 @@ export class CustomersValidationService {
 			row.getCell('O')?.text?.trim() !== 'Address Types' ||
 			row.getCell('P')?.text?.trim() !== 'Phone Type' ||
 			row.getCell('Q')?.text?.trim() !== 'Phone Number' ||
-			row.getCell('R')?.text?.trim() !== 'Phone Messengers'
+			row.getCell('R')?.text?.trim() !== 'Phone Messengers' ||
+			row.getCell('S')?.text?.trim() !== 'ID Number' ||
+			row.getCell('T')?.text?.trim() !== 'CPF' ||
+			row.getCell('U')?.text?.trim() !== 'CNPJ'
 		) {
 			throw new Error('Invalid template.');
 		}

@@ -9,6 +9,7 @@ import {
 	includes,
 	isArray,
 	map,
+	omit,
 	orderBy,
 	reduce,
 	uniq,
@@ -61,7 +62,13 @@ import {
 } from '../../shared/utils/numbers/numbers';
 import { parseAnyStringToObject } from '../../shared/utils/objects/objects';
 import { generatePdfBuffer } from '../../shared/utils/pdf/pdf';
-import { arrayStringToObjectId } from '../../shared/utils/strings/strings';
+import {
+	arrayStringToObjectId,
+	parseToUpperAndUnderline,
+} from '../../shared/utils/strings/strings';
+import { CategoriesService } from '../categories/categories.service';
+import CategoriesEnum from '../categories/interfaces/categories.enum';
+import { ICategory } from '../categories/interfaces/category.interface';
 import {
 	queryOptions,
 	queryOptionsBySort,
@@ -176,6 +183,7 @@ export class SalesService {
 		private readonly _employeesService: EmployeesService,
 		private readonly _hashCrypt: HashCrypt,
 		private readonly _siteOrderApprovalService: SiteOrderApprovalService,
+		private readonly _categoriesService: CategoriesService,
 	) {
 		this._logger = new Logger(SalesService.name);
 	}
@@ -610,8 +618,8 @@ export class SalesService {
 			},
 		];
 
-		const { status: _status, ...filterWithoutStatus } = filter;
-		const { type: _type, ...filterWithoutType } = filter;
+		const filterWithoutStatus: FilterQuery<ISale> = omit(filter, 'status');
+		const filterWithoutType: FilterQuery<ISale> = omit(filter, 'type');
 
 		const [[salesSummary], statusCounts, typeCounts] = await Promise.all([
 			this._saleModel.aggregate(pipeline).exec(),
@@ -2660,6 +2668,11 @@ export class SalesService {
 
 		const stores: IStore[] = await this._storesService.findByUserId(userId);
 
+		const categories: ICategory[] = await this._categoriesService.findByType(
+			CategoriesEnum.Type.SALE,
+			userId,
+		);
+
 		const now: Date = new Date();
 
 		this._filesService
@@ -2729,6 +2742,11 @@ export class SalesService {
 								noteToCustomer: 'Note to Customer',
 								sendCustomerNotifications: 'Send Customer Notifications',
 								completedAt: 'Completed At',
+								idNumber: 'ID Number',
+								cpf: 'CPF',
+								cnpj: 'CNPJ',
+								categories: 'Categories',
+								trackingNumber: 'Tracking Number',
 								other: 'Other',
 							},
 						};
@@ -2750,6 +2768,7 @@ export class SalesService {
 								ownerUserId: userId,
 								employeeId,
 								tags,
+								categories,
 								now,
 								storesFromUser: stores,
 								filename,
@@ -2872,6 +2891,11 @@ export class SalesService {
 			const noteToCustomer: string = row.getCell('AF')?.text?.trim();
 			const sendCustomerNotifications: string = row.getCell('AG')?.text?.trim();
 			const completedAt: string = row.getCell('AH')?.text?.trim();
+			const idNumber: string = row.getCell('AI')?.text?.trim();
+			const cpf: string = row.getCell('AJ')?.text?.trim();
+			const cnpj: string = row.getCell('AK')?.text?.trim();
+			const categories: string = row.getCell('AL')?.text?.trim();
+			const trackingNumber: string = row.getCell('AM')?.text?.trim();
 
 			saleFileUploadTemplateRows.push({
 				rowNumber,
@@ -2909,6 +2933,11 @@ export class SalesService {
 				noteToCustomer,
 				sendCustomerNotifications,
 				completedAt,
+				idNumber,
+				cpf,
+				cnpj,
+				categories,
+				trackingNumber,
 			});
 		}
 
@@ -2923,11 +2952,13 @@ export class SalesService {
 		saleFileUploadTemplateRows,
 		storesFromUser,
 		tags,
+		categories,
 	}: {
 		saleFileUploadTemplateRows: ISaleFileUploadTemplateRow[];
 		ownerUserId: string;
 		employeeId: string;
 		tags: ITag[];
+		categories: ICategory[];
 		now: Date;
 		storesFromUser: IStore[];
 		filename: string;
@@ -3251,13 +3282,17 @@ export class SalesService {
 				if (customer) {
 					customer.addresses = addresses;
 					customer.phoneNumbers = phoneNumbers;
+					customer.idNumber =
+						saleFileUploadTemplateRow.idNumber || customer.idNumber;
+					customer.cpf = saleFileUploadTemplateRow.cpf || customer.cpf;
+					customer.cnpj = saleFileUploadTemplateRow.cnpj || customer.cnpj;
 				} else {
 					customer = {
 						uploadFilename: filename,
 						avatar: null,
-						idNumber: null,
-						cpf: null,
-						cnpj: null,
+						idNumber: saleFileUploadTemplateRow.idNumber || null,
+						cpf: saleFileUploadTemplateRow.cpf || null,
+						cnpj: saleFileUploadTemplateRow.cnpj || null,
 						name: saleFileUploadTemplateRow.name,
 						email: saleFileUploadTemplateRow.email,
 						birthDate: birthDate,
@@ -3279,6 +3314,17 @@ export class SalesService {
 							createUsernameByName(saleFileUploadTemplateRow.name),
 					};
 				}
+
+				const categoriesIds = arrayStringToObjectId(
+					await this._getCategoriesIdsBySaleFileUploadTemplateRow(
+						saleFileUploadTemplateRow.categories,
+						ownerUserId,
+						categories,
+					),
+				) as any[];
+
+				const trackingNumber: string | null =
+					saleFileUploadTemplateRow.trackingNumber || null;
 
 				const tagsBySaleUploadTemplateRow: ITag[] =
 					this._getTagsBySaleFileUploadTemplateRow(
@@ -3386,7 +3432,10 @@ export class SalesService {
 							shipping: saleAddress
 								? {
 										address: saleAddress,
-										trackingNumber: null,
+										trackingNumber:
+											trackingNumber ??
+											saleBySaleNumberManual.header?.shipping?.trackingNumber ??
+											null,
 								  }
 								: null,
 							deliveryType: saleFileUploadTemplateRow.deliveryType
@@ -3433,7 +3482,9 @@ export class SalesService {
 						noteToCustomer:
 							saleFileUploadTemplateRow.noteToCustomer ||
 							saleBySaleNumberManual.noteToCustomer,
-						categoriesIds: saleBySaleNumberManual.categoriesIds,
+						categoriesIds: categoriesIds.length
+							? categoriesIds
+							: saleBySaleNumberManual.categoriesIds,
 					};
 				} else {
 					sale = {
@@ -3479,7 +3530,7 @@ export class SalesService {
 							shipping: saleAddress
 								? {
 										address: saleAddress,
-										trackingNumber: null,
+										trackingNumber,
 								  }
 								: null,
 							deliveryType: saleFileUploadTemplateRow.deliveryType
@@ -3524,7 +3575,7 @@ export class SalesService {
 						updatedAt: now,
 						updatedByUserId: null,
 						noteToCustomer: saleFileUploadTemplateRow.noteToCustomer,
-						categoriesIds: [],
+						categoriesIds,
 					};
 				}
 
@@ -3633,6 +3684,54 @@ export class SalesService {
 			totalSuccess: salesToCreateByUpload.length,
 			rowsError: fileUploadTemplateErrorRows,
 		};
+	}
+
+	/**
+	 * The categories of a sale named in its row, separated by commas: each one
+	 * the owner has for sales, created when it does not exist yet.
+	 */
+	private async _getCategoriesIdsBySaleFileUploadTemplateRow(
+		categoriesFromRow: string | undefined,
+		userId: string,
+		categoriesFromUser: ICategory[],
+	): Promise<string[]> {
+		const categoriesIds: string[] = [];
+
+		for (const raw of (categoriesFromRow ?? '').split(',')) {
+			const name: string = raw.trim();
+
+			if (!name) {
+				continue;
+			}
+
+			let category: ICategory | undefined = categoriesFromUser.find(
+				(each: ICategory) => each.name === name,
+			);
+
+			if (!category) {
+				category = await this._categoriesService.create(
+					{
+						description: '',
+						name,
+						type: CategoriesEnum.Type.SALE,
+						ownerUserId: userId,
+						code: parseToUpperAndUnderline(name),
+						color: null,
+					},
+					userId,
+				);
+
+				categoriesFromUser.push(category);
+			}
+
+			const categoryId: string = category._id.toString();
+
+			if (!categoriesIds.includes(categoryId)) {
+				categoriesIds.push(categoryId);
+			}
+		}
+
+		return categoriesIds;
 	}
 
 	private _getTagsBySaleFileUploadTemplateRow(
@@ -4200,6 +4299,21 @@ export class SalesService {
 				{
 					'buyer.email': search,
 				},
+				{
+					'buyer.idNumber': search,
+				},
+				{
+					'buyer.cpf': search,
+				},
+				{
+					'buyer.cnpj': search,
+				},
+				{
+					numberManual: search,
+				},
+				{
+					'header.shipping.trackingNumber': search,
+				},
 			];
 
 			if (isNumber(+filters.search)) {
@@ -4336,6 +4450,11 @@ export class SalesService {
 			createdAt: 'Created At',
 			subtotal: 'Subtotal',
 			totalFinal: 'Total Final',
+			idNumber: 'ID Number',
+			cpf: 'CPF',
+			cnpj: 'CNPJ',
+			categories: 'Categories',
+			trackingNumber: 'Tracking Number',
 		};
 
 		const sheetColumns: any[] = [];
@@ -4353,6 +4472,11 @@ export class SalesService {
 		const tags: ITag[] = await this._tagsService.findByType(
 			userId,
 			TagsEnum.Type.SALE,
+		);
+
+		const categories: ICategory[] = await this._categoriesService.findByType(
+			CategoriesEnum.Type.SALE,
+			userId,
 		);
 
 		for (const sale of sales) {
@@ -4482,6 +4606,20 @@ export class SalesService {
 				),
 				subtotal: sale.totals.subtotalAmount.toFixed(2),
 				totalFinal: sale.totals.totalFinalAmount.toFixed(2),
+				idNumber: customer?.idNumber ?? sale.buyer.idNumber ?? '',
+				cpf: customer?.cpf ?? sale.buyer.cpf ?? '',
+				cnpj: customer?.cnpj ?? sale.buyer.cnpj ?? '',
+				categories: (sale.categoriesIds ?? [])
+					.map(
+						(categoryId) =>
+							categories.find(
+								(category: ICategory) =>
+									String(category._id) === String(categoryId),
+							)?.name,
+					)
+					.filter(Boolean)
+					.join(', '),
+				trackingNumber: sale.header.shipping?.trackingNumber ?? '',
 			});
 		}
 
