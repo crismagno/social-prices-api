@@ -1,3 +1,4 @@
+import { IStoreSiteSearch } from '../store-site-search';
 import { IStoreSiteMap } from '../store-site-map';
 import { IStoreSiteCanvas } from '../store-site-canvas';
 import { IStoreSiteCatalogFilter } from '../store-site-catalog-filter';
@@ -258,6 +259,8 @@ export interface IStoreSiteHeader {
 	logoBorder: IStoreSiteHeaderBorder | null;
 	/** How strong the shadow under the logo is, 0 to 100; empty, none. */
 	logoShadow: number | null;
+	/** A search over the whole site among its buttons; empty, none. */
+	search: IStoreSiteSearch | null;
 	/** The colour of its words; empty, the site's. */
 	color: string | null;
 	/** The colour of its background, when it has one; empty, the site's. */
@@ -651,6 +654,8 @@ export interface IStoreSiteBlockSettings {
 	 * height of their own instead.
 	 */
 	boxHeight: number | null;
+	/** A search only: what it looks in and how it looks. */
+	search: IStoreSiteSearch | null;
 }
 
 /**

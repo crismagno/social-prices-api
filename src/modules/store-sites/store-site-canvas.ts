@@ -5,6 +5,7 @@ import {
 } from './interfaces/store-site.interface';
 import StoreSitesEnum from './interfaces/store-sites.enum';
 import { IStoreSiteMap, siteMapOf } from './store-site-map';
+import { IStoreSiteSearch, siteSearchOf } from './store-site-search';
 import { siteContactFormOf } from './store-site-contact';
 import {
 	richTextToPlain,
@@ -47,6 +48,8 @@ export interface IStoreSiteCanvasElement {
 	map: IStoreSiteMap | null;
 	/** A form: what it asks, its button, its box and where it goes. */
 	form: IStoreSiteContactForm | null;
+	/** A search: what it looks in and how it looks. */
+	search: IStoreSiteSearch | null;
 }
 
 /** A free canvas: its height and what was placed on it, back to front. */
@@ -190,6 +193,7 @@ export const siteCanvasOf = (
 				button: type === Type.BUTTON ? buttonOf(element.button) : null,
 				map: type === Type.MAP ? siteMapOf(element.map) : null,
 				form: type === Type.FORM ? siteContactFormOf(element.form) : null,
+				search: type === Type.SEARCH ? siteSearchOf(element.search) : null,
 			};
 		});
 

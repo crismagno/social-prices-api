@@ -91,6 +91,7 @@ describe('siteBlocksOf', () => {
 				map: null,
 				form: null,
 				boxHeight: null,
+				search: null,
 				mediaPosition: null,
 			},
 		});
@@ -584,6 +585,7 @@ describe('sections of the page builder', () => {
 			map: null,
 			form: null,
 			boxHeight: null,
+			search: null,
 			mediaPosition: null,
 		});
 	});
@@ -840,5 +842,31 @@ describe('boxHeight', () => {
 
 	it('gives none to the kinds with a height of their own', () => {
 		expect(settingsOf('SPACER', 300)?.boxHeight).toBeNull();
+	});
+});
+
+describe('search sections', () => {
+	it('gives a search only to a search section, checked', () => {
+		const [search, text] = siteBlocksOf([
+			{
+				key: 's',
+				type: 'SEARCH',
+				isActive: true,
+				settings: { search: { size: 'LARGE', mode: 'NOPE' } },
+			},
+			{
+				key: 't',
+				type: 'TEXT',
+				isActive: true,
+				title: 'Oi',
+				settings: { search: {} },
+			},
+		]);
+
+		expect(search.settings.search).toMatchObject({
+			size: StoreSitesEnum.SearchSize.LARGE,
+			mode: StoreSitesEnum.SearchMode.FIELD,
+		});
+		expect(text.settings.search).toBeNull();
 	});
 });

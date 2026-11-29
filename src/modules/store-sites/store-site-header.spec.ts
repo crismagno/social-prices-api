@@ -13,12 +13,13 @@ describe('siteHeaderOf', () => {
 			border: null,
 			logoBorder: null,
 			logoShadow: null,
+			search: null,
 			color: null,
 			background: null,
 			height: null,
 			width: null,
 			buttons: [],
-			actionsOrder: ['SIGN_IN', 'CART'],
+			actionsOrder: ['SIGN_IN', 'CART', 'SEARCH'],
 			buttonSize: 'MEDIUM',
 			aligns: {},
 			home: { isInMenu: true, label: null, position: 0 },
@@ -94,6 +95,14 @@ describe('siteHeaderOf', () => {
 		expect(siteHeaderOf({ logoShadow: 62.6 }).logoShadow).toBe(63);
 		expect(siteHeaderOf({ logoShadow: 900 }).logoShadow).toBe(100);
 		expect(siteHeaderOf({ logoShadow: 'big' }).logoShadow).toBeNull();
+	});
+
+	it('has a search only once the owner turns it on, an icon to start with', () => {
+		expect(siteHeaderOf({}).search).toBeNull();
+		expect(siteHeaderOf({ search: {} }).search?.mode).toBe('ICON');
+		expect(siteHeaderOf({ search: { mode: 'FIELD' } }).search?.mode).toBe(
+			'FIELD',
+		);
 	});
 
 	it.each(Object.values(StoreSitesEnum.HeaderPosition))(
@@ -178,7 +187,7 @@ describe('siteHeaderOf', () => {
 				buttons,
 				actionsOrder: ['BUTTON_1', 'CART', 'BUTTON_0', 'SIGN_IN'],
 			}).actionsOrder,
-		).toEqual(['BUTTON_1', 'CART', 'BUTTON_0', 'SIGN_IN']);
+		).toEqual(['BUTTON_1', 'CART', 'BUTTON_0', 'SIGN_IN', 'SEARCH']);
 	});
 
 	it("puts the owner's buttons where their group was, in an order kept before", () => {
@@ -187,7 +196,7 @@ describe('siteHeaderOf', () => {
 				buttons: [{ label: 'a' }, { label: 'b' }],
 				actionsOrder: ['CART', 'BUTTONS', 'SIGN_IN'],
 			}).actionsOrder,
-		).toEqual(['CART', 'BUTTON_0', 'BUTTON_1', 'SIGN_IN']);
+		).toEqual(['CART', 'BUTTON_0', 'BUTTON_1', 'SIGN_IN', 'SEARCH']);
 	});
 
 	it('drops what is not there and puts last what the order does not say', () => {
@@ -196,7 +205,7 @@ describe('siteHeaderOf', () => {
 				buttons: [{ label: 'a' }],
 				actionsOrder: ['BUTTON_3', 'CART', 'CART', 'OTHER'],
 			}).actionsOrder,
-		).toEqual(['CART', 'BUTTON_0', 'SIGN_IN']);
+		).toEqual(['CART', 'BUTTON_0', 'SIGN_IN', 'SEARCH']);
 	});
 
 	it('keeps the size of its buttons, a known one', () => {

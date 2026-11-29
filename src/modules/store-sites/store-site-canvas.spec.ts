@@ -142,4 +142,19 @@ describe('siteCanvasOf', () => {
 
 		expect(siteCanvasOf({ elements }, checks).elements).toHaveLength(60);
 	});
+
+	it('gives a search only to a search element', () => {
+		const [text, search] = siteCanvasOf(
+			{
+				elements: [
+					{ type: 'TEXT', search: { size: 'LARGE' } },
+					{ type: 'SEARCH', search: { size: 'LARGE' } },
+				],
+			},
+			checks,
+		).elements;
+
+		expect(text.search).toBeNull();
+		expect(search.search?.size).toBe('LARGE');
+	});
 });

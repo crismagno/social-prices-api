@@ -5,6 +5,7 @@ import {
 	IStoreSiteHeaderHome,
 } from './interfaces/store-site.interface';
 import StoreSitesEnum from './interfaces/store-sites.enum';
+import { siteSearchOf } from './store-site-search';
 import { buttonOf } from './store-site-blocks';
 
 const PARTS: StoreSitesEnum.HeaderPart[] = Object.values(
@@ -62,6 +63,7 @@ export const actionsOrderOf = (
 		...own,
 		StoreSitesEnum.HeaderAction.SIGN_IN,
 		StoreSitesEnum.HeaderAction.CART,
+		StoreSitesEnum.HeaderAction.SEARCH,
 	];
 
 	const given: string[] = (Array.isArray(order) ? order : []).flatMap(
@@ -205,6 +207,10 @@ export const siteHeaderOf = (header: unknown): IStoreSiteHeader => {
 		border: borderOf(source.border),
 		logoBorder: borderOf(source.logoBorder),
 		logoShadow: shadowOf(source.logoShadow),
+		// Off until the owner turns it on: then an icon that opens the field.
+		search: source.search
+			? siteSearchOf(source.search, StoreSitesEnum.SearchMode.ICON)
+			: null,
 		color: hexOf(source.color),
 		background: hexOf(source.background),
 		height: pixelsOf(source.height, HEADER_HEIGHT_RANGE),

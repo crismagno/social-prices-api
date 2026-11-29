@@ -11,6 +11,7 @@ import {
 import StoreSitesEnum from './interfaces/store-sites.enum';
 import { siteCanvasOf } from './store-site-canvas';
 import { siteMapOf } from './store-site-map';
+import { siteSearchOf } from './store-site-search';
 import { publicContactFormOf, siteContactFormOf } from './store-site-contact';
 import { sectionBackgroundOf } from './store-site-section-background';
 import { aboutMediaOf, embedUrlOf } from './store-site-about';
@@ -342,6 +343,7 @@ const settingsOf = (
 						Math.max(SECTION_HEIGHT_RANGE[0], Math.round(source.boxHeight)),
 				  )
 				: null,
+		search: uses(T.SEARCH) ? siteSearchOf(source.search) : null,
 	};
 };
 
