@@ -59,6 +59,16 @@ export class Note implements INote {
 	@Prop({ type: [String], default: [] })
 	storeIds: string[];
 
+	@Prop({ type: [String], default: [] })
+	productIds: string[];
+
+	@Prop({ type: [String], default: [] })
+	productItemIds: string[];
+
+	// The employees the note is about; who wrote it is `createdByEmployeeId`.
+	@Prop({ type: [String], default: [] })
+	employeeIds: string[];
+
 	createdAt: Date;
 
 	updatedAt: Date;

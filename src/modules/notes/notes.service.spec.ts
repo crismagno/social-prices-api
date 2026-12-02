@@ -19,6 +19,9 @@ const buildNote = (overrides: any = {}): any => ({
 	customerIds: [],
 	saleIds: [],
 	storeIds: [],
+	productIds: [],
+	productItemIds: [],
+	employeeIds: [],
 	...overrides,
 });
 
@@ -65,6 +68,9 @@ describe('NotesService', () => {
 					customerIds: [],
 					saleIds: [],
 					storeIds: [],
+					productIds: [],
+					productItemIds: [],
+					employeeIds: [],
 				}),
 			);
 		});

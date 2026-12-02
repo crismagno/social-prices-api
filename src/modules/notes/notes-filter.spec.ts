@@ -57,7 +57,7 @@ describe('buildNoteFilter', () => {
 		).toBeUndefined();
 	});
 
-	it('filters by tag, category, customer, sale and store ids with $in', () => {
+	it('filters by tag, category, customer, sale, store, product, product item and employee ids with $in', () => {
 		const filter: any = buildNoteFilter(USER_ID, {
 			filters: {
 				tagsIds: ['t1'],
@@ -65,6 +65,9 @@ describe('buildNoteFilter', () => {
 				customerIds: ['cu1'],
 				saleIds: ['s1'],
 				storeIds: ['st1'],
+				productIds: ['p1'],
+				productItemIds: ['pi1'],
+				employeeIds: ['e1'],
 			},
 		});
 
@@ -73,6 +76,9 @@ describe('buildNoteFilter', () => {
 		expect(filter.customerIds).toEqual({ $in: ['cu1'] });
 		expect(filter.saleIds).toEqual({ $in: ['s1'] });
 		expect(filter.storeIds).toEqual({ $in: ['st1'] });
+		expect(filter.productIds).toEqual({ $in: ['p1'] });
+		expect(filter.productItemIds).toEqual({ $in: ['pi1'] });
+		expect(filter.employeeIds).toEqual({ $in: ['e1'] });
 	});
 
 	it('ignores empty id arrays', () => {

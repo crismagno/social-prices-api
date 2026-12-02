@@ -29,6 +29,9 @@ describe('CreateNoteDto', () => {
 				customerIds: ['c'],
 				saleIds: ['d'],
 				storeIds: ['e'],
+				productItemIds: ['f'],
+				productIds: ['h'],
+				employeeIds: ['g'],
 			}),
 		).toHaveLength(0);
 	});

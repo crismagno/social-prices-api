@@ -58,4 +58,19 @@ export default class CreateNoteDto {
 	@IsArray()
 	@IsString({ each: true })
 	storeIds?: string[];
+
+	@IsOptional()
+	@IsArray()
+	@IsString({ each: true })
+	productIds?: string[];
+
+	@IsOptional()
+	@IsArray()
+	@IsString({ each: true })
+	productItemIds?: string[];
+
+	@IsOptional()
+	@IsArray()
+	@IsString({ each: true })
+	employeeIds?: string[];
 }

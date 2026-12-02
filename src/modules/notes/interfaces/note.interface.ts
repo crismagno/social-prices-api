@@ -15,6 +15,9 @@ export interface INote {
 	customerIds: string[];
 	saleIds: string[];
 	storeIds: string[];
+	productIds: string[];
+	productItemIds: string[];
+	employeeIds: string[];
 	createdAt: Date;
 	updatedAt: Date;
 }

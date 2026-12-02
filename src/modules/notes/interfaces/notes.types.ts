@@ -11,6 +11,9 @@ export interface INoteFilters {
 	customerIds?: string[];
 	saleIds?: string[];
 	storeIds?: string[];
+	productIds?: string[];
+	productItemIds?: string[];
+	employeeIds?: string[];
 }
 
 export interface INoteCalendarMarkersRequest {

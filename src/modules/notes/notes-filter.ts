@@ -71,5 +71,17 @@ export const buildNoteFilter = (
 		filter.storeIds = { $in: filters.storeIds };
 	}
 
+	if (filters.productIds?.length) {
+		filter.productIds = { $in: filters.productIds };
+	}
+
+	if (filters.productItemIds?.length) {
+		filter.productItemIds = { $in: filters.productItemIds };
+	}
+
+	if (filters.employeeIds?.length) {
+		filter.employeeIds = { $in: filters.employeeIds };
+	}
+
 	return filter;
 };
