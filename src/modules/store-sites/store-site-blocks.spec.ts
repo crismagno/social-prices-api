@@ -66,6 +66,7 @@ describe('siteBlocksOf', () => {
 					rating: 5,
 					button: null,
 					card: null,
+					answer: null,
 				},
 			],
 			button: null,
@@ -136,6 +137,41 @@ describe('siteBlocksOf', () => {
 		expect(kept.map((each) => each.key)).toEqual(['t', 'l']);
 		expect(kept[0].items.map((item) => item.text)).toEqual(['Ótimo']);
 		expect(kept[1].items).toHaveLength(2);
+	});
+
+	it('keeps a question with what it was chosen to show when opened', () => {
+		const [kept] = siteBlocksOf([
+			block({
+				type: StoreSitesEnum.BlockType.FAQ,
+				items: [
+					{ key: 'q1', title: 'Old one', text: 'Its answer' },
+					{ key: 'q2', title: 'A photo', answer: 'IMAGE', imageUrl: 'a.png' },
+					{
+						key: 'q3',
+						title: 'A button',
+						answer: 'BUTTON',
+						button: { label: 'Go', target: 'URL', value: 'https://a.com' },
+					},
+					// Nothing of what each was chosen to show.
+					{ key: 'q4', title: 'No photo', answer: 'IMAGE', text: 'words' },
+					{ key: 'q5', title: 'No button', answer: 'BUTTON', text: 'words' },
+					{ key: 'q6', title: 'No words', answer: 'TEXT', imageUrl: 'a.png' },
+				],
+			}),
+		]);
+
+		expect(kept.items.map((item) => [item.key, item.answer])).toEqual([
+			['q1', StoreSitesEnum.FaqAnswer.TEXT],
+			['q2', StoreSitesEnum.FaqAnswer.IMAGE],
+			['q3', StoreSitesEnum.FaqAnswer.BUTTON],
+		]);
+		expect(kept.items[2].button?.label).toBe('Go');
+	});
+
+	it('gives an answer kind to questions only', () => {
+		const [kept] = siteBlocksOf([block({ items: [{ title: 'a', answer: 'IMAGE' }] })]);
+
+		expect(kept.items[0].answer).toBeNull();
 	});
 
 	it('cuts to 60 blocks and 20 items, the FAQ too', () => {

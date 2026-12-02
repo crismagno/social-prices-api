@@ -3,6 +3,7 @@ import { siteCanvasOf } from './store-site-canvas';
 const checks = {
 	buttonOf: (button: unknown): any => ({ checked: button }),
 	mediaOf: (media: unknown): any => (media ? { checked: media } : null),
+	faqItemsOf: (items: unknown): any => ({ checked: items }),
 };
 
 describe('siteCanvasOf', () => {
@@ -156,5 +157,20 @@ describe('siteCanvasOf', () => {
 
 		expect(text.search).toBeNull();
 		expect(search.search?.size).toBe('LARGE');
+	});
+
+	it('gives questions only to a questions element', () => {
+		const [text, faq] = siteCanvasOf(
+			{
+				elements: [
+					{ type: 'TEXT', items: ['q'] },
+					{ type: 'FAQ', items: ['q'] },
+				],
+			},
+			checks,
+		).elements;
+
+		expect(text.items).toBeNull();
+		expect(faq.items).toEqual({ checked: ['q'] });
 	});
 });

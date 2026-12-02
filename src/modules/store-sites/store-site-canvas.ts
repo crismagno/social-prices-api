@@ -1,6 +1,7 @@
 import {
 	IStoreSiteAboutMedia,
 	IStoreSiteBlockButton,
+	IStoreSiteBlockItem,
 	IStoreSiteContactForm,
 } from './interfaces/store-site.interface';
 import StoreSitesEnum from './interfaces/store-sites.enum';
@@ -50,6 +51,8 @@ export interface IStoreSiteCanvasElement {
 	form: IStoreSiteContactForm | null;
 	/** A search: what it looks in and how it looks. */
 	search: IStoreSiteSearch | null;
+	/** Questions that open and close: each with what it shows when opened. */
+	items: IStoreSiteBlockItem[] | null;
 }
 
 /** A free canvas: its height and what was placed on it, back to front. */
@@ -96,6 +99,7 @@ const numberOf = (
 export interface ICanvasChecks {
 	buttonOf: (button: unknown) => IStoreSiteBlockButton;
 	mediaOf: (media: unknown) => IStoreSiteAboutMedia | null;
+	faqItemsOf: (items: unknown) => IStoreSiteBlockItem[];
 }
 
 const Type = StoreSitesEnum.CanvasElementType;
@@ -107,7 +111,7 @@ const Type = StoreSitesEnum.CanvasElementType;
  */
 export const siteCanvasOf = (
 	raw: unknown,
-	{ buttonOf, mediaOf }: ICanvasChecks,
+	{ buttonOf, mediaOf, faqItemsOf }: ICanvasChecks,
 ): IStoreSiteCanvas => {
 	const source: TRecord = recordOf(raw);
 
@@ -194,6 +198,7 @@ export const siteCanvasOf = (
 				map: type === Type.MAP ? siteMapOf(element.map) : null,
 				form: type === Type.FORM ? siteContactFormOf(element.form) : null,
 				search: type === Type.SEARCH ? siteSearchOf(element.search) : null,
+				items: type === Type.FAQ ? faqItemsOf(element.items) : null,
 			};
 		});
 

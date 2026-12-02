@@ -110,7 +110,15 @@ const isUsable = (
 		case StoreSitesEnum.BlockType.LOGOS:
 			return !!item.imageUrl || !!item.title;
 		case StoreSitesEnum.BlockType.FAQ:
-			return !!item.title && !!item.text;
+			// A question, and what it was chosen to show when opened.
+			return (
+				!!item.title &&
+				(item.answer === StoreSitesEnum.FaqAnswer.IMAGE
+					? !!item.imageUrl
+					: item.answer === StoreSitesEnum.FaqAnswer.BUTTON
+					? !!item.button
+					: !!item.text)
+			);
 		case StoreSitesEnum.BlockType.TEAM:
 			return !!item.title || !!item.imageUrl;
 		case StoreSitesEnum.BlockType.IMAGE:
@@ -190,8 +198,16 @@ const itemsOf = (
 						? ratingOf(source.rating)
 						: null,
 				button:
-					type === T.BOX && source.button ? buttonOf(source.button) : null,
+					(type === T.BOX || type === T.FAQ) && source.button
+						? buttonOf(source.button)
+						: null,
 				card: type === T.CARDS ? siteCardLookOf(source.card) : null,
+				// A question saved before it could choose shows its text.
+				answer:
+					type === T.FAQ
+						? oneOf(source.answer, Object.values(StoreSitesEnum.FaqAnswer)) ??
+						  StoreSitesEnum.FaqAnswer.TEXT
+						: null,
 			};
 
 			return { item, key: source.key };
@@ -200,6 +216,10 @@ const itemsOf = (
 		.slice(0, maxItemsOf(type))
 		.map(({ item, key }) => ({ ...item, key: keyOf(key, taken) }));
 };
+
+/** The questions of a canvas element: checked as those of the section. */
+export const faqItemsOf = (items: unknown): IStoreSiteBlockItem[] =>
+	itemsOf(T.FAQ, items);
 
 export const buttonOf = (button: unknown): IStoreSiteBlockButton => {
 	const source: TRecord = recordOf(button);
@@ -330,7 +350,7 @@ const settingsOf = (
 		// The entrance has a background of its own.
 		background: uses(T.HERO) ? null : sectionBackgroundOf(source.background),
 		canvas: uses(T.CANVAS)
-			? siteCanvasOf(source.canvas, { buttonOf, mediaOf })
+			? siteCanvasOf(source.canvas, { buttonOf, mediaOf, faqItemsOf })
 			: null,
 		map: uses(T.MAP) ? siteMapOf(source.map) : null,
 		form: uses(T.FORM) ? siteContactFormOf(source.form) : null,

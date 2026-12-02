@@ -590,6 +590,8 @@ export interface IStoreSiteBlockItem {
 	button: IStoreSiteBlockButton | null;
 	/** A card only: how this one is drawn. */
 	card: IStoreSiteCardLook | null;
+	/** A question only: what it shows when opened. */
+	answer: StoreSitesEnum.FaqAnswer | null;
 }
 
 /** The button of a call-to-action block. */

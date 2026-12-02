@@ -316,6 +316,15 @@ namespace StoreSitesEnum {
 		// A form the owner makes, like the one of the contact page.
 		FORM = 'FORM',
 		SEARCH = 'SEARCH',
+		// Questions that open and close, like the questions section.
+		FAQ = 'FAQ',
+	}
+
+	/** What a question shows when it is opened. */
+	export enum FaqAnswer {
+		TEXT = 'TEXT',
+		IMAGE = 'IMAGE',
+		BUTTON = 'BUTTON',
 	}
 
 	/** The side the words of a canvas element are written on. */
