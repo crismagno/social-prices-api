@@ -42,7 +42,7 @@ describe('CreateTransactionDto', () => {
 		['negative value', { value: -5 }],
 		['three decimals', { value: 1.234 }],
 		['string value', { value: '10' }],
-		['note over 2000', { note: 'a'.repeat(2001) }],
+		['note over its room', { note: 'a'.repeat(2000 * 6 + 1) }],
 		['bad date', { createdDate: 'yesterday' }],
 	])('rejects %s', async (_label, overrides) => {
 		expect(await errorsOf(overrides)).not.toHaveLength(0);

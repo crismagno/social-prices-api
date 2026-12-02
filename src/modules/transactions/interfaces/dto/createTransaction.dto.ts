@@ -30,7 +30,9 @@ export default class CreateTransactionDto {
 
 	@IsOptional()
 	@IsString()
-	@MaxLength(2000)
+	// Formatted text: its words are held to 2000 by the service, the tags take
+	// room of their own.
+	@MaxLength(2000 * 6)
 	note?: string | null;
 
 	@IsOptional()

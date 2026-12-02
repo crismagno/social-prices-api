@@ -9,6 +9,10 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 
 import { schemasName } from '../../infra/database/mongo/schemas';
+import {
+	richTextToPlain,
+	sanitizeRichText,
+} from '../../shared/utils/rich-text/rich-text';
 import { queryOptions } from '../../shared/utils/table/table-state';
 import {
 	ITableStateRequest,
@@ -38,6 +42,9 @@ export interface ITransactionActor {
 }
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+// The words of a note, whatever its formatting.
+const MAX_NOTE_LENGTH: number = 2000;
 
 @Injectable()
 export class TransactionsService {
@@ -286,11 +293,29 @@ export class TransactionsService {
 			type: dto.type,
 			value: round2(dto.value),
 			status: dto.status,
-			note: dto.note?.trim() || null,
+			note: this._parseNote(dto.note),
 			tagsIds: dto.tagsIds ?? [],
 			categoriesIds: dto.categoriesIds ?? [],
 			storeIds: dto.storeIds ?? [],
 		};
+	}
+
+	// The note may come formatted: kept without what could run on a page, and
+	// measured by its words, not by its tags.
+	private _parseNote(note: string | null | undefined): string | null {
+		const clean: string | null = sanitizeRichText(note);
+
+		if (!clean) {
+			return null;
+		}
+
+		if (richTextToPlain(clean).trim().length > MAX_NOTE_LENGTH) {
+			throw new BadRequestException(
+				`The note has more than ${MAX_NOTE_LENGTH} characters.`,
+			);
+		}
+
+		return clean;
 	}
 
 	//#endregion
