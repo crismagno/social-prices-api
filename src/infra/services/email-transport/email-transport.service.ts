@@ -55,7 +55,7 @@ export default class EmailTransportService {
 	public async sendEmail(params: ISendEmailParams): Promise<string | null> {
 		try {
 			const stopSendRealEmails: boolean = Boolean(
-				process.env?.EMAIL_STOP_SEND === 'true',
+				process.env?.EMAIL_SEND_REAL_EMAILS === 'true',
 			);
 
 			if (stopSendRealEmails) {
