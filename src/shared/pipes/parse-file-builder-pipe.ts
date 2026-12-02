@@ -10,7 +10,8 @@ export type TAllowTypes =
 	| 'spreadsheet'
 	| 'document'
 	| 'audio'
-	| 'video';
+	| 'video'
+	| 'model';
 
 export const parseFilePipeBuilder = (params?: {
 	build?: Omit<ParseFileOptions, 'validators'>;
@@ -49,6 +50,10 @@ const getAllowedTypes = (allowOnlyTypes: TAllowTypes[]): RegExp => {
 	const videoTypes =
 		/(mp4|avi|mov|webm|mkv|video\/(mp4|x-msvideo|quicktime|webm|x-matroska))$/i;
 
+	// A binary glTF: browsers that do not know it send it as plain bytes, so
+	// whoever allows it also checks the file's first bytes.
+	const modelTypes = /(glb|model\/gltf-binary|application\/octet-stream)$/i;
+
 	const allowedTypesList: RegExp[] = [];
 
 	if (allowOnlyTypes.length) {
@@ -71,6 +76,9 @@ const getAllowedTypes = (allowOnlyTypes: TAllowTypes[]): RegExp => {
 					break;
 				case 'video':
 					allowedTypesList.push(videoTypes);
+					break;
+				case 'model':
+					allowedTypesList.push(modelTypes);
 					break;
 			}
 		}

@@ -7,6 +7,7 @@ import {
 import StoreSitesEnum from './interfaces/store-sites.enum';
 import { IStoreSiteMap, siteMapOf } from './store-site-map';
 import { IStoreSiteSearch, siteSearchOf } from './store-site-search';
+import { IStoreSiteViewer, siteViewerOf } from './store-site-viewer';
 import { siteContactFormOf } from './store-site-contact';
 import {
 	richTextToPlain,
@@ -53,6 +54,8 @@ export interface IStoreSiteCanvasElement {
 	search: IStoreSiteSearch | null;
 	/** Questions that open and close: each with what it shows when opened. */
 	items: IStoreSiteBlockItem[] | null;
+	/** A 3D showcase: what it shows and how. */
+	viewer: IStoreSiteViewer | null;
 }
 
 /** A free canvas: its height and what was placed on it, back to front. */
@@ -199,6 +202,7 @@ export const siteCanvasOf = (
 				form: type === Type.FORM ? siteContactFormOf(element.form) : null,
 				search: type === Type.SEARCH ? siteSearchOf(element.search) : null,
 				items: type === Type.FAQ ? faqItemsOf(element.items) : null,
+				viewer: type === Type.VIEWER ? siteViewerOf(element.viewer) : null,
 			};
 		});
 

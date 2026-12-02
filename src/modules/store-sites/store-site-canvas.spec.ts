@@ -173,4 +173,20 @@ describe('siteCanvasOf', () => {
 		expect(text.items).toBeNull();
 		expect(faq.items).toEqual({ checked: ['q'] });
 	});
+
+	it('gives a showcase only to a showcase element', () => {
+		const [text, viewer] = siteCanvasOf(
+			{
+				elements: [
+					{ type: 'TEXT', viewer: { mode: 'SPIN' } },
+					{ type: 'VIEWER', viewer: { mode: 'SPIN', frames: ['1.png'] } },
+				],
+			},
+			checks,
+		).elements;
+
+		expect(text.viewer).toBeNull();
+		expect(viewer.viewer?.mode).toBe('SPIN');
+		expect(viewer.viewer?.frames).toEqual(['1.png']);
+	});
 });

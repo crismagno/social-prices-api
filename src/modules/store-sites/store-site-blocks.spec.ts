@@ -93,6 +93,7 @@ describe('siteBlocksOf', () => {
 				form: null,
 				boxHeight: null,
 				search: null,
+				viewer: null,
 				mediaPosition: null,
 			},
 		});
@@ -622,6 +623,7 @@ describe('sections of the page builder', () => {
 			form: null,
 			boxHeight: null,
 			search: null,
+			viewer: null,
 			mediaPosition: null,
 		});
 	});

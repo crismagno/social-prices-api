@@ -28,6 +28,7 @@ import FilesEnum from '../files/interfaces/files.enum';
 import SaveStoreSiteDto from './interfaces/dto/saveStoreSite.dto';
 import { IStoreSite } from './interfaces/store-site.interface';
 import StoreSitesEnum from './interfaces/store-sites.enum';
+import { isGlbFile } from './store-site-viewer';
 import { StoreSitesService } from './store-sites.service';
 
 const validation = new ValidationPipe({ transform: true, whitelist: true });
@@ -162,6 +163,49 @@ export class StoreSitesController {
 			throw new BadRequestException({
 				code: 'STORE_SITE_VIDEO_TOO_LARGE',
 				message: 'The video can be at most 20MB.',
+			});
+		}
+
+		const [url]: string[] = await this._filesService.getUploadFilesUrl(
+			files,
+			FilesEnum.Folder.SITES,
+		);
+
+		return { url };
+	}
+
+	/** Stores one 3D model (.glb) of a showcase and answers with its file key. */
+	@Post('/store/:storeId/models')
+	@HttpCode(200)
+	@UseInterceptors(FilesInterceptor('files', 1))
+	public async uploadModel(
+		@UploadedFiles(
+			parseFilePipeBuilder({
+				allowOnlyTypes: ['model'],
+				build: { fileIsRequired: true },
+			}),
+		)
+		files: Express.Multer.File[],
+		@AuthPayload() authPayload: IAuthPayload,
+		@Param('storeId', ValidationParamsPipe) storeId: string,
+	): Promise<{ url: string }> {
+		await this._storeSitesService.assertOwnStore(authPayload._id, storeId);
+
+		// Its type alone says little: a .glb is known by how it starts.
+		if (
+			!/\.glb$/i.test(files[0].originalname ?? '') ||
+			!isGlbFile(files[0].buffer)
+		) {
+			throw new BadRequestException({
+				code: 'STORE_SITE_MODEL_INVALID',
+				message: 'The model must be a .glb file.',
+			});
+		}
+
+		if (files[0].size > StoreSitesEnum.MAX_MODEL_SIZE_BYTES) {
+			throw new BadRequestException({
+				code: 'STORE_SITE_MODEL_TOO_LARGE',
+				message: 'The model can be at most 20MB.',
 			});
 		}
 

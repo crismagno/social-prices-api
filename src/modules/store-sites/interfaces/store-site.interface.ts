@@ -1,4 +1,5 @@
 import { IStoreSiteSearch } from '../store-site-search';
+import { IStoreSiteViewer } from '../store-site-viewer';
 import { IStoreSiteMap } from '../store-site-map';
 import { IStoreSiteCanvas } from '../store-site-canvas';
 import { IStoreSiteCatalogFilter } from '../store-site-catalog-filter';
@@ -658,6 +659,8 @@ export interface IStoreSiteBlockSettings {
 	boxHeight: number | null;
 	/** A search only: what it looks in and how it looks. */
 	search: IStoreSiteSearch | null;
+	/** A 3D showcase only: what it shows and how. */
+	viewer: IStoreSiteViewer | null;
 }
 
 /**

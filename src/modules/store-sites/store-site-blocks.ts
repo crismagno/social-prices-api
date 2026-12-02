@@ -12,6 +12,7 @@ import StoreSitesEnum from './interfaces/store-sites.enum';
 import { siteCanvasOf } from './store-site-canvas';
 import { siteMapOf } from './store-site-map';
 import { siteSearchOf } from './store-site-search';
+import { hasViewerContent, siteViewerOf } from './store-site-viewer';
 import { publicContactFormOf, siteContactFormOf } from './store-site-contact';
 import { sectionBackgroundOf } from './store-site-section-background';
 import { aboutMediaOf, embedUrlOf } from './store-site-about';
@@ -355,7 +356,7 @@ const settingsOf = (
 		map: uses(T.MAP) ? siteMapOf(source.map) : null,
 		form: uses(T.FORM) ? siteContactFormOf(source.form) : null,
 		boxHeight:
-			!uses(T.SPACER, T.CANVAS, T.MAP) &&
+			!uses(T.SPACER, T.CANVAS, T.MAP, T.VIEWER) &&
 			typeof source.boxHeight === 'number' &&
 			Number.isFinite(source.boxHeight)
 				? Math.min(
@@ -364,6 +365,7 @@ const settingsOf = (
 				  )
 				: null,
 		search: uses(T.SEARCH) ? siteSearchOf(source.search) : null,
+		viewer: uses(T.VIEWER) ? siteViewerOf(source.viewer) : null,
 	};
 };
 
@@ -383,6 +385,8 @@ const hasContent = (block: IStoreSiteBlock): boolean => {
 			return (block.settings.canvas?.elements.length ?? 0) > 0;
 		case T.MAP:
 			return (block.settings.map?.pins.length ?? 0) > 0;
+		case T.VIEWER:
+			return hasViewerContent(block.settings.viewer);
 		default:
 			return true;
 	}
