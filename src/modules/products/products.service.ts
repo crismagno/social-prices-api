@@ -26,6 +26,7 @@ import CommonEnum from '../../shared/common/global/common.enum';
 import { parseDynamicFields } from '../../shared/common/dynamic-field/dynamic-field.utils';
 import { parsePricing } from '../../shared/common/pricing/pricing.utils';
 import { isUploadYear, parseYearRange } from './product-year-range';
+import { productTableFiltersOf } from './product-table-filters';
 import {
 	PRODUCT_EXTRAS_DOWNLOAD_COLUMNS,
 	productExtrasCellsOf,
@@ -228,8 +229,13 @@ export class ProductsService {
 			filter.tagsIds = { $in: tableState.filters.tagsIds };
 		}
 
+		Object.assign(filter, productTableFiltersOf(tableState.filters));
+
 		if (tableState?.filters?.productIds?.length) {
-			filter.$and = [{ _id: { $in: tableState.filters.productIds } }];
+			filter.$and = [
+				...(filter.$and ?? []),
+				{ _id: { $in: tableState.filters.productIds } },
+			];
 		}
 
 		const response: ITableStateResponse<IProduct[]> = {

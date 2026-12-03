@@ -509,6 +509,72 @@ describe('sections of the page builder', () => {
 		});
 	});
 
+	it('keeps the picture, the description and the button of a phrase of a strip', () => {
+		const [strip] = siteBlocksOf([
+			section({
+				type: T.MARQUEE,
+				items: [
+					{
+						title: 'Frete grátis',
+						text: ' Acima de R$ 200 ',
+						imageUrl: 'k1',
+						button: { label: 'Ver', target: 'URL', value: 'https://a.com' },
+					},
+					// A picture alone is a thing to show.
+					{ imageUrl: 'k2' },
+					{},
+				],
+				settings: { isOwn: true },
+			}),
+		]);
+
+		expect(strip.items).toHaveLength(2);
+		expect(strip.items[0]).toMatchObject({
+			title: 'Frete grátis',
+			text: 'Acima de R$ 200',
+			imageUrl: 'k1',
+			button: { label: 'Ver', value: 'https://a.com' },
+		});
+		expect(strip.items[1]).toMatchObject({ title: null, imageUrl: 'k2' });
+	});
+
+	it('keeps the slides of a slider: picture, words and button, and its width', () => {
+		const [slider] = siteBlocksOf([
+			section({
+				type: T.SLIDER,
+				title: 'Conheça',
+				items: [
+					{
+						title: 'Bateria',
+						text: 'Dura o dia todo',
+						imageUrl: 'k1',
+						button: { label: 'Ver', target: 'URL', value: 'https://a.com' },
+					},
+					{ imageUrl: 'k2' },
+					{},
+				],
+				settings: { width: 'FULL' },
+			}),
+		]);
+
+		expect(slider.type).toBe(T.SLIDER);
+		expect(slider.items).toHaveLength(2);
+		expect(slider.items[0]).toMatchObject({
+			title: 'Bateria',
+			imageUrl: 'k1',
+			button: { label: 'Ver' },
+		});
+		expect(slider.settings.width).toBe('FULL');
+	});
+
+	it('shows no slider publicly while it has no slide', () => {
+		// Saved, it stays for its owner to fill; the site does not show it.
+		const saved = siteBlocksOf([section({ type: T.SLIDER, items: [{}] })]);
+
+		expect(saved).toHaveLength(1);
+		expect(publicBlocksOf(saved as any, [])).toEqual([]);
+	});
+
 	it('keeps the cards of a set with content of its own', () => {
 		const [cards] = siteBlocksOf([
 			section({

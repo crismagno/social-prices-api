@@ -125,6 +125,9 @@ const isUsable = (
 		case StoreSitesEnum.BlockType.IMAGE:
 			return !!item.imageUrl;
 		case StoreSitesEnum.BlockType.BOX:
+		case StoreSitesEnum.BlockType.SLIDER:
+		// A phrase of a strip may come with a picture, a description, a button.
+		case StoreSitesEnum.BlockType.MARQUEE:
 			return !!item.title || !!item.text || !!item.imageUrl || !!item.button;
 		default:
 			return !!item.title || !!item.text;
@@ -142,6 +145,7 @@ const WITH_ITEMS: StoreSitesEnum.BlockType[] = [
 	T.STEPS,
 	T.IMAGE,
 	T.BOX,
+	T.SLIDER,
 	T.TABS,
 	// Components with content of their own: the phrases, the cards.
 	T.MARQUEE,
@@ -199,7 +203,11 @@ const itemsOf = (
 						? ratingOf(source.rating)
 						: null,
 				button:
-					(type === T.BOX || type === T.FAQ) && source.button
+					(type === T.BOX ||
+						type === T.SLIDER ||
+						type === T.FAQ ||
+						type === T.MARQUEE) &&
+					source.button
 						? buttonOf(source.button)
 						: null,
 				card: type === T.CARDS ? siteCardLookOf(source.card) : null,
@@ -286,7 +294,7 @@ const settingsOf = (
 			? oneOf(source.align, Object.values(StoreSitesEnum.SectionAlign)) ??
 			  StoreSitesEnum.SectionAlign.CENTER
 			: null,
-		width: uses(T.IMAGE, T.VIDEO, T.BOX)
+		width: uses(T.IMAGE, T.VIDEO, T.BOX, T.SLIDER)
 			? oneOf(source.width, Object.values(StoreSitesEnum.SectionWidth)) ??
 			  StoreSitesEnum.SectionWidth.WIDE
 			: null,
@@ -378,6 +386,7 @@ const hasContent = (block: IStoreSiteBlock): boolean => {
 			return block.buttons.length > 0;
 		case T.IMAGE:
 		case T.BOX:
+		case T.SLIDER:
 			return block.items.length > 0;
 		case T.VIDEO:
 			return !!block.settings.media;
@@ -541,6 +550,7 @@ export const publicBlocksOf = (
 					!WITH_ITEMS.includes(block.type) ||
 					block.type === T.IMAGE ||
 					block.type === T.BOX ||
+					block.type === T.SLIDER ||
 					block.items.length > 0) &&
 				(block.type !== T.CTA || !!block.title),
 		)

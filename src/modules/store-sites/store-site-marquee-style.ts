@@ -48,5 +48,10 @@ export const siteMarqueeStyleOf = (style: unknown): IStoreSiteMarqueeStyle => {
 		background: hexOf(source.background),
 		color: hexOf(source.color),
 		pauseOnHover: source.pauseOnHover === true,
+		itemLayout: oneOf(
+			source.itemLayout,
+			Object.values(StoreSitesEnum.MarqueeItemLayout),
+			StoreSitesEnum.MarqueeItemLayout.ROW,
+		),
 	};
 };

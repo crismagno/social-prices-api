@@ -13,6 +13,7 @@ describe('siteMarqueeStyleOf', () => {
 			background: null,
 			color: null,
 			pauseOnHover: false,
+			itemLayout: S.MarqueeItemLayout.ROW,
 		});
 	});
 
@@ -26,6 +27,7 @@ describe('siteMarqueeStyleOf', () => {
 				background: '#1D3A4A',
 				color: '#ffffff',
 				pauseOnHover: true,
+				itemLayout: S.MarqueeItemLayout.STACKED,
 			}),
 		).toEqual({
 			speed: S.MarqueeSpeed.FAST,
@@ -35,7 +37,14 @@ describe('siteMarqueeStyleOf', () => {
 			background: '#1D3A4A',
 			color: '#ffffff',
 			pauseOnHover: true,
+			itemLayout: S.MarqueeItemLayout.STACKED,
 		});
+	});
+
+	it('lays the items side by side for a layout it does not know', () => {
+		expect(siteMarqueeStyleOf({ itemLayout: 'DIAGONAL' }).itemLayout).toBe(
+			S.MarqueeItemLayout.ROW,
+		);
 	});
 
 	it('keeps a separator of at most 3 characters', () => {

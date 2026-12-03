@@ -191,6 +191,8 @@ export interface IStoreSiteMarqueeStyle {
 	background: string | null;
 	color: string | null;
 	pauseOnHover: boolean;
+	/** A strip with pictures, descriptions or buttons only. */
+	itemLayout: StoreSitesEnum.MarqueeItemLayout;
 }
 
 /** The cart button at the top of the site. */
