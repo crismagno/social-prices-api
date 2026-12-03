@@ -290,6 +290,21 @@ export interface IStoreSiteHeader {
 	>;
 	/** The link to the first page, at the start of the menu. */
 	home: IStoreSiteHeaderHome;
+	/** What opens under an item of the menu; an item with none is not here. */
+	submenus: IStoreSiteHeaderSubmenu[];
+}
+
+/** The submenu of one item of the menu: links and buttons, in order. */
+export interface IStoreSiteHeaderSubmenu {
+	/** The key of the page the item is of, or MENU_HOME_KEY for the home. */
+	parentKey: string;
+	items: IStoreSiteHeaderSubmenuItem[];
+}
+
+/** One entry of a submenu: where it goes, drawn as a link or as a button. */
+export interface IStoreSiteHeaderSubmenuItem {
+	isButton: boolean;
+	button: IStoreSiteBlockButton;
 }
 
 /** The "home" of the menu: whether it is there and what it says. */

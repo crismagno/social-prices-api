@@ -23,6 +23,7 @@ describe('siteHeaderOf', () => {
 			buttonSize: 'MEDIUM',
 			aligns: {},
 			home: { isInMenu: true, label: null, position: 0 },
+			submenus: [],
 		});
 	});
 
@@ -68,6 +69,50 @@ describe('siteHeaderOf', () => {
 		expect(
 			siteHeaderOf({ home: { label: 'x'.repeat(90) } }).home.label,
 		).toHaveLength(40);
+	});
+
+	it('keeps the submenu of an item of the menu: links and buttons, checked', () => {
+		const { submenus } = siteHeaderOf({
+			submenus: [
+				{
+					parentKey: ' p1 ',
+					items: [
+						{ button: { label: 'Blog', target: 'URL', value: 'blog.com' } },
+						{ isButton: true, button: { label: 'Fale', target: 'WHATSAPP' } },
+					],
+				},
+				// The same item twice: the first one is its submenu.
+				{ parentKey: 'p1', items: [{ button: { label: 'X' } }] },
+				// Nothing in it, or under no item: left out.
+				{ parentKey: 'p2', items: [] },
+				{ items: [{ button: { label: 'Y' } }] },
+				'x',
+			],
+		});
+
+		expect(submenus).toHaveLength(1);
+		expect(submenus[0].parentKey).toBe('p1');
+		expect(submenus[0].items).toHaveLength(2);
+		expect(submenus[0].items[0]).toMatchObject({
+			isButton: false,
+			button: { label: 'Blog', target: 'URL', value: 'blog.com' },
+		});
+		expect(submenus[0].items[1].isButton).toBe(true);
+	});
+
+	it('keeps a submenu within its number of items', () => {
+		const { submenus } = siteHeaderOf({
+			submenus: [
+				{
+					parentKey: StoreSitesEnum.MENU_HOME_KEY,
+					items: Array.from({ length: 30 }, () => ({
+						button: { label: 'A' },
+					})),
+				},
+			],
+		});
+
+		expect(submenus[0].items).toHaveLength(StoreSitesEnum.MAX_SUBMENU_ITEMS);
 	});
 
 	it('keeps a ready look, and takes an unknown one for the classic', () => {

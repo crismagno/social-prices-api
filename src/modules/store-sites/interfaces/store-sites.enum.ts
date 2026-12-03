@@ -149,6 +149,12 @@ namespace StoreSitesEnum {
 	/** The most buttons the owner adds to the header. */
 	export const MAX_HEADER_BUTTONS = 4;
 
+	/** The home as the item of the menu a submenu is under: no page has this key. */
+	export const MENU_HOME_KEY = '__home__';
+
+	/** How many links and buttons the submenu of one item of the menu has. */
+	export const MAX_SUBMENU_ITEMS = 8;
+
 	export enum SignInDestination {
 		/** The conversation with the store, in the customer's account. */
 		STORE_CHAT = 'STORE_CHAT',

@@ -3,6 +3,7 @@ import {
 	IStoreSiteHeader,
 	IStoreSiteHeaderBorder,
 	IStoreSiteHeaderHome,
+	IStoreSiteHeaderSubmenu,
 } from './interfaces/store-site.interface';
 import StoreSitesEnum from './interfaces/store-sites.enum';
 import { siteSearchOf } from './store-site-search';
@@ -171,6 +172,58 @@ const permutationOf = <T extends string>(order: unknown, all: T[]): T[] => {
 	return isComplete ? (given as T[]) : [...all];
 };
 
+const MAX_PARENT_KEY = 40;
+
+/**
+ * The submenus of the menu, whatever was stored or sent: one per item of the
+ * menu, each with its links and buttons checked; an empty one is left out.
+ */
+const submenusOf = (submenus: unknown): IStoreSiteHeaderSubmenu[] => {
+	const taken: Set<string> = new Set();
+
+	return (Array.isArray(submenus) ? submenus : [])
+		.map((raw: unknown): IStoreSiteHeaderSubmenu => {
+			const source: Record<string, unknown> =
+				raw && typeof raw === 'object' && !Array.isArray(raw)
+					? (raw as Record<string, unknown>)
+					: {};
+
+			return {
+				parentKey:
+					typeof source.parentKey === 'string'
+						? source.parentKey.trim().slice(0, MAX_PARENT_KEY)
+						: '',
+				items: (Array.isArray(source.items) ? source.items : [])
+					.slice(0, StoreSitesEnum.MAX_SUBMENU_ITEMS)
+					.map((item: unknown) => {
+						const entry: Record<string, unknown> =
+							item && typeof item === 'object' && !Array.isArray(item)
+								? (item as Record<string, unknown>)
+								: {};
+
+						return {
+							isButton: entry.isButton === true,
+							button: buttonOf(entry.button),
+						};
+					}),
+			};
+		})
+		.filter((submenu: IStoreSiteHeaderSubmenu) => {
+			if (
+				!submenu.parentKey ||
+				!submenu.items.length ||
+				taken.has(submenu.parentKey)
+			) {
+				return false;
+			}
+
+			taken.add(submenu.parentKey);
+
+			return true;
+		})
+		.slice(0, StoreSitesEnum.MAX_PAGES + 1);
+};
+
 /**
  * The header of the site, whatever was stored or sent: at the top unless the
  * owner chose another side, going with the page unless the owner chose to
@@ -224,5 +277,6 @@ export const siteHeaderOf = (header: unknown): IStoreSiteHeader => {
 			: StoreSitesEnum.CartButtonSize.MEDIUM,
 		aligns: alignsOf(source.aligns),
 		home: homeOf(source.home),
+		submenus: submenusOf(source.submenus),
 	};
 };
