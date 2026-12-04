@@ -49,3 +49,12 @@ export interface IFiltersDownloadProducts {
 	sortField: string;
 	sortOrder: TTableStateSortOrder;
 }
+
+export interface IUpdateProductsStoreResponse {
+	updatedCount: number;
+	/**
+	 * Products left as they were when the store was being taken away: it is the
+	 * only store they have, and a product must keep at least one.
+	 */
+	skippedCount: number;
+}

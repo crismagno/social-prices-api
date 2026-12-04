@@ -48,3 +48,7 @@ export interface ICustomerStoreLink {
 	customerId: string;
 	storeId: string;
 }
+
+export interface IUpdateCustomersStoreResponse {
+	updatedCount: number;
+}

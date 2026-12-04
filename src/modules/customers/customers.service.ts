@@ -83,9 +83,11 @@ import {
 	ICustomerStoreLink,
 	IFiltersDownloadCustomers,
 	IFindByOwnerUserIdAndPropertiesParams,
+	IUpdateCustomersStoreResponse,
 } from './interfaces/customers.type';
 import CreateCustomerDto from './interfaces/dto/createCustomer.dto';
 import UpdateCustomerDto from './interfaces/dto/updateCustomer.dto';
+import UpdateCustomersStoreDto from './interfaces/dto/updateCustomersStore.dto';
 
 @Injectable()
 export class CustomersService {
@@ -340,6 +342,37 @@ export class CustomersService {
 			tableState ?? ({} as ITableStateRequest<ICustomer>),
 			storeId,
 		);
+	}
+
+	/**
+	 * Adds one of the owner's stores to, or takes it away from, many of their
+	 * customers at once.
+	 */
+	public async updateCustomersStore(
+		updateCustomersStoreDto: UpdateCustomersStoreDto,
+		ownerUserId: string,
+	): Promise<IUpdateCustomersStoreResponse> {
+		const { storeId, customerIds, isAssociated } = updateCustomersStoreDto;
+
+		const store = await this._storesService.findByIdOrFail(storeId);
+
+		if (String(store.userId) !== ownerUserId) {
+			throw new NotFoundException('Store not found!');
+		}
+
+		const ownerCustomersFilter = { _id: { $in: customerIds }, ownerUserId };
+
+		const result = isAssociated
+			? await this._customerModel.updateMany(
+					{ ...ownerCustomersFilter, storesIds: { $ne: storeId } },
+					{ $addToSet: { storesIds: storeId } },
+			  )
+			: await this._customerModel.updateMany(
+					{ ...ownerCustomersFilter, storesIds: storeId },
+					{ $pull: { storesIds: storeId } },
+			  );
+
+		return { updatedCount: result.modifiedCount };
 	}
 
 	/**

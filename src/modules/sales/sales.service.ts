@@ -4679,6 +4679,13 @@ export class SalesService {
 				data: saleSummaryTemplate,
 				relativePath: TemplatesEnum.RelativePath.SALE_SUMMARY_HBS,
 			},
+			generatePdfBufferParams: {
+				pdfOptions: {
+					format: 'A4',
+					printBackground: true,
+					margin: { top: '14mm', right: '12mm', bottom: '14mm', left: '12mm' },
+				},
+			},
 		});
 
 		return { sale, pdfBuffer };

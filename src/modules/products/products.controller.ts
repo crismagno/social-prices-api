@@ -26,8 +26,12 @@ import { AuthPayload } from '../auth/decorators/current-user.decorator';
 import { IAuthPayload } from '../auth/interfaces/auth.types';
 import CreateProductDto from './interfaces/dto/createProduct.dto';
 import UpdateProductDto from './interfaces/dto/updateProduct.dto';
+import UpdateProductsStoreDto from './interfaces/dto/updateProductsStore.dto';
 import { IProduct } from './interfaces/product.interface';
-import { IFiltersDownloadProducts } from './interfaces/products.type';
+import {
+	IFiltersDownloadProducts,
+	IUpdateProductsStoreResponse,
+} from './interfaces/products.type';
 import { ProductsService } from './products.service';
 
 @Controller('api/v1/products')
@@ -62,6 +66,18 @@ export class ProductsController {
 		return await this._productsService.update(
 			files,
 			updateProductDto,
+			authPayload._id,
+		);
+	}
+
+	@Put('/storeAssociation')
+	@UsePipes(ValidationPipe)
+	public async updateProductsStore(
+		@AuthPayload() authPayload: IAuthPayload,
+		@Body() updateProductsStoreDto: UpdateProductsStoreDto,
+	): Promise<IUpdateProductsStoreResponse> {
+		return await this._productsService.updateProductsStore(
+			updateProductsStoreDto,
 			authPayload._id,
 		);
 	}

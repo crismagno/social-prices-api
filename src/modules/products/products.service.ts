@@ -74,6 +74,7 @@ import { IUser } from '../users/interfaces/user.interface';
 import { UsersService } from '../users/users.service';
 import CreateProductDto from './interfaces/dto/createProduct.dto';
 import UpdateProductDto from './interfaces/dto/updateProduct.dto';
+import UpdateProductsStoreDto from './interfaces/dto/updateProductsStore.dto';
 import {
 	IProduct,
 	IProductHistoricPrice,
@@ -81,6 +82,7 @@ import {
 import { Product } from './interfaces/product.schema';
 import {
 	IFiltersDownloadProducts,
+	IUpdateProductsStoreResponse,
 	IProductFileUploadTemplateRow,
 } from './interfaces/products.type';
 import { ProductsValidationService } from './products-validation.service';
@@ -176,6 +178,52 @@ export class ProductsService {
 		return await this._productModel.countDocuments({
 			userId,
 		});
+	}
+
+	/**
+	 * Adds a store to, or takes it away from, many of the user's products at
+	 * once. A product keeps at least one store, so taking away its only one is
+	 * skipped and counted.
+	 */
+	public async updateProductsStore(
+		updateProductsStoreDto: UpdateProductsStoreDto,
+		userId: string,
+	): Promise<IUpdateProductsStoreResponse> {
+		const { storeId, productIds, isAssociated } = updateProductsStoreDto;
+
+		const userStoreIds: string[] =
+			await this._storeService.findStoreIdsByUserId(userId);
+
+		if (!includes(userStoreIds, storeId)) {
+			throw new NotFoundException('Store not found!');
+		}
+
+		const userProductsFilter = { _id: { $in: productIds }, userId };
+
+		if (isAssociated) {
+			const result = await this._productModel.updateMany(
+				{ ...userProductsFilter, storeIds: { $ne: storeId } },
+				{ $addToSet: { storeIds: storeId } },
+			);
+
+			return { updatedCount: result.modifiedCount, skippedCount: 0 };
+		}
+
+		const productsInStoreFilter = { ...userProductsFilter, storeIds: storeId };
+
+		const productsInStoreCount: number =
+			await this._productModel.countDocuments(productsInStoreFilter);
+
+		const result = await this._productModel.updateMany(
+			// 'storeIds.1' exists only when the product has a second store.
+			{ ...productsInStoreFilter, 'storeIds.1': { $exists: true } },
+			{ $pull: { storeIds: storeId } },
+		);
+
+		return {
+			updatedCount: result.modifiedCount,
+			skippedCount: productsInStoreCount - result.modifiedCount,
+		};
 	}
 
 	public async findByUserTableState(

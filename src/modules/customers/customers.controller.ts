@@ -28,9 +28,13 @@ import { AuthPayload } from '../auth/decorators/current-user.decorator';
 import { IAuthPayload } from '../auth/interfaces/auth.types';
 import { CustomersService } from './customers.service';
 import { ICustomer } from './interfaces/customer.interface';
-import { IFiltersDownloadCustomers } from './interfaces/customers.type';
+import {
+	IFiltersDownloadCustomers,
+	IUpdateCustomersStoreResponse,
+} from './interfaces/customers.type';
 import CreateCustomerDto from './interfaces/dto/createCustomer.dto';
 import UpdateCustomerDto from './interfaces/dto/updateCustomer.dto';
+import UpdateCustomersStoreDto from './interfaces/dto/updateCustomersStore.dto';
 
 @Controller('api/v1/customers')
 export class CustomersController {
@@ -95,6 +99,18 @@ export class CustomersController {
 		return await this._customersService.findByOwnerUserTableState(
 			authPayload._id,
 			tableState,
+		);
+	}
+
+	@Put('/storeAssociation')
+	@UsePipes(ValidationPipe)
+	public async updateCustomersStore(
+		@AuthPayload() authPayload: IAuthPayload,
+		@Body() updateCustomersStoreDto: UpdateCustomersStoreDto,
+	): Promise<IUpdateCustomersStoreResponse> {
+		return await this._customersService.updateCustomersStore(
+			updateCustomersStoreDto,
+			authPayload._id,
 		);
 	}
 
