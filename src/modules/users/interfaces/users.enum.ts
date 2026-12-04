@@ -16,6 +16,17 @@ namespace UsersEnum {
 		/** Someone who buys from stores: sees only the sales made for them. */
 		CUSTOMER = 'CUSTOMER',
 	}
+
+	/** The date range the sales chart opens with. */
+	export enum SalesChartDateRange {
+		LAST_7_DAYS = 'LAST_7_DAYS',
+		LAST_30_DAYS = 'LAST_30_DAYS',
+		LAST_3_MONTHS = 'LAST_3_MONTHS',
+		LAST_6_MONTHS = 'LAST_6_MONTHS',
+		LAST_12_MONTHS = 'LAST_12_MONTHS',
+		THIS_MONTH = 'THIS_MONTH',
+		THIS_YEAR = 'THIS_YEAR',
+	}
 }
 
 export default UsersEnum;

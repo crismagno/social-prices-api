@@ -94,6 +94,20 @@ const UserSchema = new mongoose.Schema<IUser>(
 			type: [{ type: String, enum: Object.values(AppsEnum.App) }],
 			default: [],
 		},
+		settings: {
+			type: new mongoose.Schema(
+				{
+					salesChartDateRange: {
+						type: String,
+						enum: Object.values(UsersEnum.SalesChartDateRange),
+						default: null,
+					},
+					defaultSaleCustomerId: { type: String, default: null },
+				},
+				{ _id: false },
+			),
+			optional: true,
+		},
 		softDelete: {
 			type: SoftDeleteSchema,
 			optional: true,

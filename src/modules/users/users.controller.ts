@@ -25,6 +25,7 @@ import UpdateEmailDto from './interfaces/dto/updateEmail.dto';
 import UpdateUserDto from './interfaces/dto/updateUser.dto';
 import UpdateUserAddressesDto from './interfaces/dto/updateUserAddresses.dto';
 import UpdateUserPhoneNumbersDto from './interfaces/dto/updateUserPhoneNumbers.dto';
+import UpdateUserSettingsDto from './interfaces/dto/updateUserSettings.dto';
 import { IUserEntity } from './interfaces/users.types';
 import { UsersService } from './users.service';
 
@@ -82,6 +83,18 @@ export class UsersController {
 		return await this._usersService.updateUserPhoneNumbers(
 			authPayload._id,
 			updateUserPhoneNumbersDto,
+		);
+	}
+
+	@Post('/updateUserSettings')
+	@UsePipes(ValidationPipe)
+	public async updateUserSettings(
+		@AuthPayload() authPayload: IAuthPayload,
+		@Body() updateUserSettingsDto: UpdateUserSettingsDto,
+	): Promise<IUserEntity> {
+		return await this._usersService.updateUserSettings(
+			authPayload._id,
+			updateUserSettingsDto,
 		);
 	}
 

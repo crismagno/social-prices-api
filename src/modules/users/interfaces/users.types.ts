@@ -5,6 +5,7 @@ import { ICreatedAtEntity } from '../../../shared/common/global/created-at.inter
 import { IUpdatedAtEntity } from '../../../shared/common/global/updated-at.interface';
 import PersonEnum from '../../../shared/common/person/person.enum';
 import { IPhoneNumber } from '../../../shared/common/phone/phone-number.interface';
+import { IUserSettings } from './user.interface';
 import UsersEnum from './users.enum';
 
 export interface IUserEntity extends ICreatedAtEntity, IUpdatedAtEntity {
@@ -28,4 +29,5 @@ export interface IUserEntity extends ICreatedAtEntity, IUpdatedAtEntity {
 	type: UsersEnum.Type;
 	limits: IUserLimits | null;
 	enabledApps: AppsEnum.App[];
+	settings: IUserSettings | null;
 }

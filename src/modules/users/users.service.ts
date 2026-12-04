@@ -34,6 +34,7 @@ import UpdateUserAppsDto from '../apps/interfaces/dto/updateUserApps.dto';
 import { sanitizeEnabledApps } from '../apps/interfaces/sanitize-enabled-apps';
 import UpdateUserAddressesDto from './interfaces/dto/updateUserAddresses.dto';
 import UpdateUserPhoneNumbersDto from './interfaces/dto/updateUserPhoneNumbers.dto';
+import UpdateUserSettingsDto from './interfaces/dto/updateUserSettings.dto';
 import UserEntity from './interfaces/user.entity';
 import { IUser } from './interfaces/user.interface';
 import UsersEnum from './interfaces/users.enum';
@@ -375,6 +376,31 @@ export class UsersService {
 			{
 				$set: {
 					phoneNumbers: updatePhoneNumbers.phoneNumbers,
+					updatedAt: new Date(),
+				},
+			},
+			{
+				new: true,
+			},
+		);
+
+		return new UserEntity(userUpdated);
+	}
+
+	public async updateUserSettings(
+		userId: string,
+		updateUserSettingsDto: UpdateUserSettingsDto,
+	): Promise<IUserEntity> {
+		const userUpdated: IUser = await this._userModel.findOneAndUpdate(
+			new Types.ObjectId(userId),
+			{
+				$set: {
+					settings: {
+						salesChartDateRange:
+							updateUserSettingsDto.salesChartDateRange ?? null,
+						defaultSaleCustomerId:
+							updateUserSettingsDto.defaultSaleCustomerId ?? null,
+					},
 					updatedAt: new Date(),
 				},
 			},
