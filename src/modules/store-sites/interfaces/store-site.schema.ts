@@ -10,6 +10,7 @@ import {
 	IStoreSiteCartButton,
 	IStoreSiteBackdrop,
 	IStoreSiteFonts,
+	TStoreSiteTextStyles,
 	IStoreSiteImageStyle,
 	IStoreSiteCheckout,
 	IStoreSiteMarqueeStyle,
@@ -166,6 +167,9 @@ export class StoreSite implements IStoreSite {
 
 	@Prop({ type: mongoose.Schema.Types.Mixed, default: () => ({}) })
 	fonts: Partial<IStoreSiteFonts>;
+
+	@Prop({ type: mongoose.Schema.Types.Mixed, default: () => ({}) })
+	textStyles: Partial<TStoreSiteTextStyles>;
 
 	@Prop({ type: mongoose.Schema.Types.Mixed, default: () => ({}) })
 	backdrop: Partial<IStoreSiteBackdrop>;

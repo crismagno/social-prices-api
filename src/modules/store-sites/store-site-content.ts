@@ -6,6 +6,7 @@ import { siteCatalogOf } from './store-site-catalog';
 import { siteChatOf } from './store-site-chat';
 import { siteCheckoutOf } from './store-site-checkout';
 import { siteFontsOf } from './store-site-fonts';
+import { siteTextStylesOf } from './store-site-text-styles';
 import { siteFooterOf } from './store-site-footer';
 import { siteHeaderOf } from './store-site-header';
 import { heroOptionsOf, heroSlidesOf } from './store-site-hero';
@@ -43,6 +44,7 @@ export const siteContentOf = (dto: SaveStoreSiteDto) => ({
 	checkout: siteCheckoutOf(dto.checkout),
 	marqueeStyle: siteMarqueeStyleOf(dto.marqueeStyle),
 	fonts: siteFontsOf(dto.fonts),
+	textStyles: siteTextStylesOf(dto.textStyles),
 	backdrop: siteBackdropOf(dto.backdrop),
 	hero: {
 		...dto.hero,

@@ -788,6 +788,18 @@ namespace StoreSitesEnum {
 	export const BACKDROP_VEIL_RANGE: [number, number] = [0, 95];
 	export const DEFAULT_BACKDROP_VEIL = 65;
 
+	/** The kinds of text that take a colour and a typeface of their own. */
+	export enum TextKind {
+		HEADING = 'heading',
+		PARAGRAPH = 'paragraph',
+		LINK = 'link',
+		BUTTON = 'button',
+		PRICE = 'price',
+		/** The bar at the top: the name of the store and its menu. */
+		HEADER = 'header',
+		FOOTER = 'footer',
+	}
+
 	/** The typefaces an owner may give the site in place of the template's. */
 	export enum Font {
 		INTER = 'INTER',

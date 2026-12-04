@@ -33,6 +33,7 @@ import { siteCartButtonOf } from './store-site-cart-button';
 import { siteBackdropOf } from './store-site-backdrop';
 import { publicContactFormOf } from './store-site-contact';
 import { siteFontsOf } from './store-site-fonts';
+import { siteTextStylesOf } from './store-site-text-styles';
 import { siteImageStyleOf } from './store-site-image-style';
 import { siteCheckoutOf } from './store-site-checkout';
 import { siteHeaderOf } from './store-site-header';
@@ -344,6 +345,7 @@ export class StoreSitesPublicService {
 			checkout: siteCheckoutOf(site.checkout),
 			marqueeStyle: siteMarqueeStyleOf(site.marqueeStyle),
 			fonts: siteFontsOf(site.fonts),
+			textStyles: siteTextStylesOf(site.textStyles),
 			backdrop: siteBackdropOf(site.backdrop),
 			blocks: publicBlocksOf(
 				site.blocks,

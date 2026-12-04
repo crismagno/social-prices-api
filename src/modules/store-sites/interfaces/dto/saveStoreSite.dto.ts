@@ -238,6 +238,11 @@ export default class SaveStoreSiteDto {
 	@IsObject()
 	fonts?: Record<string, unknown>;
 
+	// Checked when saved: see siteTextStylesOf.
+	@IsOptional()
+	@IsObject()
+	textStyles?: Record<string, unknown>;
+
 	// Checked when saved: see siteBackdropOf.
 	@IsOptional()
 	@IsObject()

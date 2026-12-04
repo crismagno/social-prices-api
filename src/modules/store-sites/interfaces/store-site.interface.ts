@@ -164,6 +164,18 @@ export interface IStoreSiteFonts {
 	body: StoreSitesEnum.Font | null;
 }
 
+/** The colour and the typeface of one kind of text; empty is the template's. */
+export interface IStoreSiteTextStyle {
+	/** Hex colour (#rrggbb). */
+	color: string | null;
+	font: StoreSitesEnum.Font | null;
+}
+
+export type TStoreSiteTextStyles = Record<
+	StoreSitesEnum.TextKind,
+	IStoreSiteTextStyle
+>;
+
 /** The line the cards with content of their own are laid out on. */
 export interface IStoreSiteCardsStyle {
 	layout: StoreSitesEnum.CardsLayout;
@@ -772,6 +784,7 @@ export interface IStoreSite extends ICreatedAtEntity, IUpdatedAtEntity {
 	checkout?: Partial<IStoreSiteCheckout>;
 	marqueeStyle?: Partial<IStoreSiteMarqueeStyle>;
 	fonts?: Partial<IStoreSiteFonts>;
+	textStyles?: Partial<TStoreSiteTextStyles>;
 	backdrop?: Partial<IStoreSiteBackdrop>;
 	/** The owner arranged the pages: only the blocks list says what shows where. */
 	isLayoutCustom?: boolean;
