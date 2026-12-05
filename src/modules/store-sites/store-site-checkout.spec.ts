@@ -64,6 +64,7 @@ describe('cartLookOf', () => {
 			isYearsShown: true,
 			isProductOpened: true,
 			isShippingNoteShown: true,
+			isPromoCodeShown: true,
 			shippingNote: null,
 			buttonLabel: null,
 		});

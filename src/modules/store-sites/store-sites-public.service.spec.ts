@@ -634,6 +634,15 @@ describe('StoreSitesPublicService', () => {
 				expect(rule.productIds).toEqual([]);
 			});
 
+			it('refuses every code when the cart of the site takes none', async () => {
+				await expect(
+					build({
+						site: { checkout: { look: { isPromoCodeShown: false } } },
+						promoCodes: [promoCode()],
+					}).findPromoCodeRuleByCodeOrFail('atelie', 'VERAO10'),
+				).rejects.toBeInstanceOf(NotFoundException);
+			});
+
 			it("refuses a code of other stores than the site's", async () => {
 				const OTHER_STORE = new Types.ObjectId().toString();
 

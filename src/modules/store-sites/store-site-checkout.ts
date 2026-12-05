@@ -64,6 +64,7 @@ export const cartLookOf = (look: unknown): IStoreSiteCartLook => {
 		isYearsShown: shownUnlessOff('isYearsShown'),
 		isProductOpened: shownUnlessOff('isProductOpened'),
 		isShippingNoteShown: shownUnlessOff('isShippingNoteShown'),
+		isPromoCodeShown: shownUnlessOff('isPromoCodeShown'),
 		shippingNote: textOf(source.shippingNote, CART_SHIPPING_NOTE_MAX),
 		buttonLabel: textOf(source.buttonLabel, CART_BUTTON_LABEL_MAX),
 	};

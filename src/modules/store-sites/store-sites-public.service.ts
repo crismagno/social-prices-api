@@ -158,7 +158,11 @@ export class StoreSitesPublicService {
 		sellables: ISiteSellable[],
 		typedCode: string | null | undefined,
 	): Promise<IPriceRule[]> {
-		if (!sellables.length) {
+		// A cart that takes no code accepts none, whoever sends it.
+		if (
+			!sellables.length ||
+			!siteCheckoutOf(site.checkout).look.isPromoCodeShown
+		) {
 			return [];
 		}
 
