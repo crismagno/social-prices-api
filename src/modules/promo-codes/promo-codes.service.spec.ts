@@ -209,6 +209,24 @@ describe('PromoCodesService', () => {
 		});
 	});
 
+	describe('the list', () => {
+		it('searches the code as well as the name and the description', async () => {
+			const { service, model } = buildService();
+
+			model.countDocuments = jest.fn().mockResolvedValue(0);
+
+			await service.findByUserTableState(USER_ID, {
+				search: 'promo10',
+			} as any);
+
+			expect(model.countDocuments.mock.calls[0][0].$or).toEqual([
+				{ name: /promo10/i },
+				{ code: /promo10/i },
+				{ description: /promo10/i },
+			]);
+		});
+	});
+
 	describe('when it expires', () => {
 		it('never expires when no date is given', async () => {
 			const { service, model } = buildService();

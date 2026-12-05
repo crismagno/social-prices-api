@@ -1,3 +1,4 @@
+import { promoCodeTableFiltersOf } from './promo-code-table-filters';
 import {
 	notExpiredFilter,
 	toExpiresAt,
@@ -76,11 +77,19 @@ export class PromoCodesService {
 		if (tableState.search) {
 			const search = new RegExp(this._escapeRegExp(tableState.search), 'i');
 
-			filter.$or = [{ name: search }, { description: search }];
+			filter.$or = [
+				{ name: search },
+				{ code: search },
+				{ description: search },
+			];
 		}
 
-		if (tableState.filters?.type?.length) {
-			filter.type = { $in: tableState.filters.type as PriceRulesEnum.Type[] };
+		const conditions: FilterQuery<IPromoCode>[] = promoCodeTableFiltersOf(
+			tableState.filters,
+		);
+
+		if (conditions.length) {
+			filter.$and = conditions;
 		}
 
 		const [total, data]: [number, IPromoCode[]] = await Promise.all([

@@ -251,6 +251,14 @@ export class ProductsService {
 					sku: search,
 				},
 			];
+
+			// Products the caller already knows answer the search by something
+			// that is not theirs, as the name of a discount they have.
+			if (tableState.filters?.searchProductIds?.length) {
+				filter.$or.push({
+					_id: { $in: tableState.filters.searchProductIds as string[] },
+				});
+			}
 		}
 
 		if (tableState.filters?.isActive?.length === 1) {
