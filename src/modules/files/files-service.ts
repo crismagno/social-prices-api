@@ -4,6 +4,7 @@ import * as AWS from 'aws-sdk';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { AmazonFilesService } from './amazon-files-service';
+import { compressImage } from './image-compression';
 import { IFilesServiceFactory } from './interfaces/files-service-factory.interface';
 import FilesEnum from './interfaces/files.enum';
 import { LocalFilesService } from './local-files-service';
@@ -46,7 +47,10 @@ export class FilesService {
 		file: Express.Multer.File,
 		folder: FilesEnum.Folder = FilesEnum.Folder.OTHER,
 	): Promise<AWS.S3.ManagedUpload.SendData> {
-		return this._filesServiceFactory.uploadFile(file, folder);
+		// Pictures are stored lighter, in the format they came in.
+		const fileToStore: Express.Multer.File = await compressImage(file);
+
+		return this._filesServiceFactory.uploadFile(fileToStore, folder);
 	}
 
 	public async uploadFiles(

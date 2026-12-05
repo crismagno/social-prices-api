@@ -59,6 +59,8 @@ const build = ({
 	},
 	products = [product(P1), product(P2), product(P3)],
 	items = [item(P1), item(P2), item(P3)],
+	promoCodes = [],
+	discounts = [],
 }: any = {}) => {
 	const published: any =
 		site === null
@@ -95,6 +97,13 @@ const build = ({
 				.fn()
 				.mockResolvedValue(items.filter((item: any) => item.isActive)),
 		} as any,
+		{
+			// As the database does: only the one of the code that was typed.
+			findActiveForSiteByCode: jest.fn(async (_userId: string, code?: string) =>
+				promoCodes.filter((each: any) => !!code && each.code === code),
+			),
+		} as any,
+		{ findActiveForSiteByUser: jest.fn().mockResolvedValue(discounts) } as any,
 	);
 };
 
@@ -500,6 +509,164 @@ describe('StoreSitesPublicService', () => {
 			expect(await service.findOnlineCards('ATELIE')).toHaveLength(1);
 			expect(await service.findOnlineCards('a mao')).toHaveLength(1);
 			expect(await service.findOnlineCards('padaria')).toEqual([]);
+		});
+	});
+
+	describe('discounts and promo codes', () => {
+		const GONE = new Types.ObjectId().toString();
+
+		const discount = (patch: any = {}) => ({
+			_id: new Types.ObjectId().toString(),
+			userId: OWNER,
+			name: 'Ten off',
+			description: 'internal note',
+			type: 'SIMPLE',
+			valueType: 'PERCENTAGE',
+			value: 10,
+			productIds: [P1],
+			minQuantity: null,
+			useOnSite: true,
+			isActive: true,
+			...patch,
+		});
+
+		const promoCode = (patch: any = {}) => ({
+			...discount(),
+			code: 'VERAO10',
+			storeIds: [],
+			...patch,
+		});
+
+		const productIdsOf = (found: any): string[][] =>
+			found.discounts.map((each: any) => each.productIds);
+
+		it('has no discount when the store made none for the site', async () => {
+			const found = await build().findBySlugOrFail('atelie');
+
+			expect(found.discounts).toEqual([]);
+		});
+
+		it('shows a discount with only what the cart needs', async () => {
+			const rule = discount();
+
+			const found = await build({ discounts: [rule] }).findBySlugOrFail(
+				'atelie',
+			);
+
+			expect(found.discounts).toEqual([
+				{
+					_id: rule._id,
+					name: 'Ten off',
+					code: null,
+					type: 'SIMPLE',
+					valueType: 'PERCENTAGE',
+					value: 10,
+					productIds: [P1],
+					storeIds: [],
+					minQuantity: null,
+					isActive: true,
+				},
+			]);
+		});
+
+		it('never shows a promo code: it is given for its code only', async () => {
+			const found: any = await build({
+				promoCodes: [promoCode()],
+			}).findBySlugOrFail('atelie');
+
+			expect(found.discounts).toEqual([]);
+			expect(found.promoCodes).toBeUndefined();
+		});
+
+		it('keeps only the products the site sells', async () => {
+			const found = await build({
+				discounts: [
+					discount({ productIds: [P1, GONE] }),
+					discount({ productIds: [GONE] }),
+				],
+			}).findBySlugOrFail('atelie');
+
+			expect(productIdsOf(found)).toEqual([[P1]]);
+		});
+
+		it('keeps only the discounts valid in the store of the site', async () => {
+			const OTHER_STORE = new Types.ObjectId().toString();
+
+			const found = await build({
+				discounts: [
+					discount({ name: 'here', storeIds: [STORE, OTHER_STORE] }),
+					discount({ name: 'elsewhere', storeIds: [OTHER_STORE] }),
+					discount({ name: 'everywhere', storeIds: [] }),
+				],
+			}).findBySlugOrFail('atelie');
+
+			expect(found.discounts.map((each: any) => each.name)).toEqual([
+				'here',
+				'everywhere',
+			]);
+		});
+
+		it('drops a combo with a product the site does not sell', async () => {
+			const found = await build({
+				discounts: [
+					discount({ type: 'COMBO', productIds: [P1, GONE] }),
+					discount({ type: 'COMBO', productIds: [P1, P2] }),
+				],
+			}).findBySlugOrFail('atelie');
+
+			expect(productIdsOf(found)).toEqual([[P1, P2]]);
+		});
+
+		describe('a code that is typed', () => {
+			it('gives the rule of the code, typed in any case', async () => {
+				const rule = await build({
+					promoCodes: [promoCode()],
+				}).findPromoCodeRuleByCodeOrFail('atelie', ' verao10 ');
+
+				expect(rule).toMatchObject({ code: 'VERAO10', value: 10 });
+			});
+
+			it('gives a code of the whole purchase', async () => {
+				const rule = await build({
+					promoCodes: [promoCode({ productIds: [] })],
+				}).findPromoCodeRuleByCodeOrFail('atelie', 'VERAO10');
+
+				expect(rule.productIds).toEqual([]);
+			});
+
+			it("refuses a code of other stores than the site's", async () => {
+				const OTHER_STORE = new Types.ObjectId().toString();
+
+				await expect(
+					build({
+						promoCodes: [promoCode({ storeIds: [OTHER_STORE] })],
+					}).findPromoCodeRuleByCodeOrFail('atelie', 'VERAO10'),
+				).rejects.toBeInstanceOf(NotFoundException);
+			});
+
+			it('gives a code of the store of the site', async () => {
+				const rule = await build({
+					promoCodes: [promoCode({ storeIds: [STORE] })],
+				}).findPromoCodeRuleByCodeOrFail('atelie', 'VERAO10');
+
+				expect(rule.code).toBe('VERAO10');
+			});
+
+			it('refuses a code the site does not have', async () => {
+				await expect(
+					build({
+						promoCodes: [promoCode()],
+					}).findPromoCodeRuleByCodeOrFail('atelie', 'OUTRO'),
+				).rejects.toBeInstanceOf(NotFoundException);
+			});
+
+			it('refuses an empty code', async () => {
+				await expect(
+					build({
+						promoCodes: [promoCode()],
+					}).findPromoCodeRuleByCodeOrFail('atelie', '  '),
+				).rejects.toBeInstanceOf(NotFoundException);
+			});
 		});
 	});
 });

@@ -36,6 +36,8 @@ import { SalesModule } from './modules/sales/sales.module';
 import { SocketsModule } from './modules/sockets/sockets.module';
 import { StoreChatModule } from './modules/store-chat/store-chat.module';
 import { StoresModule } from './modules/stores/stores.module';
+import { DiscountsModule } from './modules/discounts/discounts.module';
+import { PromoCodesModule } from './modules/promo-codes/promo-codes.module';
 import { TagsModule } from './modules/tags/tags.module';
 import { TransactionsModule } from './modules/transactions/transactions.module';
 import { UsersModule } from './modules/users/users.module';
@@ -65,6 +67,8 @@ import { AllExceptionFilter } from './shared/filters/http-exception.filter';
 		SalesModule,
 		StoresModule,
 		TagsModule,
+		PromoCodesModule,
+		DiscountsModule,
 		TransactionsModule,
 		FilesModule,
 		SocketsModule,

@@ -124,4 +124,11 @@ export default class CreateSiteOrderDto {
 	@IsString()
 	@MaxLength(600)
 	note: string | null;
+
+	/** The promo code typed in the cart, if any: checked again for the order. */
+	@Transform(trim)
+	@IsOptional()
+	@IsString()
+	@MaxLength(30)
+	promoCode?: string | null;
 }

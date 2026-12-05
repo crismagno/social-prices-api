@@ -1,3 +1,7 @@
+import { toDiscountRule } from '../discounts/discount-rule';
+import { DiscountsService } from '../discounts/discounts.service';
+import { IDiscount } from '../discounts/interfaces/discounts.interface';
+import PriceRulesEnum from '../../shared/common/price-rules/price-rules.enum';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import AppsEnum from '../apps/interfaces/apps.enum';
@@ -9,6 +13,11 @@ import {
 	IProductDimensions,
 } from '../products/interfaces/product.interface';
 import { ProductsService } from '../products/products.service';
+import { IPromoCode } from '../promo-codes/interfaces/promo-codes.interface';
+import { IPriceRule } from '../../shared/common/price-rules/price-rules.type';
+import { normalizePromoCode } from '../../shared/common/price-rules/price-rules-calculator';
+import { toPromoCodeRule } from '../promo-codes/promo-code-rule';
+import { PromoCodesService } from '../promo-codes/promo-codes.service';
 import { IStore } from '../stores/interfaces/store.interface';
 import StoresEnum from '../stores/interfaces/stores.enum';
 import { StoresService } from '../stores/stores.service';
@@ -88,6 +97,8 @@ export class StoreSitesPublicService {
 		private readonly _storesService: StoresService,
 		private readonly _productsService: ProductsService,
 		private readonly _productItemsService: ProductItemsService,
+		private readonly _promoCodesService: PromoCodesService,
+		private readonly _discountsService: DiscountsService,
 	) {}
 
 	//#endregion
@@ -112,7 +123,91 @@ export class StoreSitesPublicService {
 			products: sellables.map((sellable: ISiteSellable) =>
 				this._toPublicProduct(sellable),
 			),
+			discounts: await this.findDiscountRules(site, sellables),
 		};
+	}
+
+	/**
+	 * The discounts of products the store turned on for the site, over what
+	 * the site sells.
+	 */
+	public async findDiscountRules(
+		site: IStoreSite,
+		sellables: ISiteSellable[],
+	): Promise<IPriceRule[]> {
+		if (!sellables.length) {
+			return [];
+		}
+
+		const discounts: IDiscount[] =
+			await this._discountsService.findActiveForSiteByUser(String(site.userId));
+
+		return this._rulesOverSellables(
+			discounts.map(toDiscountRule),
+			site,
+			sellables,
+		);
+	}
+
+	/**
+	 * The promo code that was typed, if the store turned it on for the site,
+	 * over what the site sells: an empty list when the code is not one.
+	 */
+	public async findPromoCodeRules(
+		site: IStoreSite,
+		sellables: ISiteSellable[],
+		typedCode: string | null | undefined,
+	): Promise<IPriceRule[]> {
+		if (!sellables.length) {
+			return [];
+		}
+
+		const promoCodes: IPromoCode[] =
+			await this._promoCodesService.findActiveForSiteByCode(
+				String(site.userId),
+				typedCode,
+			);
+
+		return this._rulesOverSellables(
+			promoCodes.map(toPromoCodeRule),
+			site,
+			sellables,
+		);
+	}
+
+	/**
+	 * The rule of a code a visitor typed. A code that is wrong, off, not for
+	 * the site or of products the site does not sell is the same "not found".
+	 */
+	public async findPromoCodeRuleByCodeOrFail(
+		slug: string,
+		typedCode: string,
+	): Promise<IPriceRule> {
+		const { site }: IPublishedSiteContext =
+			await this.resolvePublishedOrFail(slug);
+
+		const code: string = normalizePromoCode(typedCode);
+
+		const rules: IPriceRule[] = code
+			? await this.findPromoCodeRules(
+					site,
+					await this.findSellables(site),
+					code,
+			  )
+			: [];
+
+		const rule: IPriceRule | undefined = rules.find(
+			(each: IPriceRule) => normalizePromoCode(each.code) === code,
+		);
+
+		if (!rule) {
+			throw new NotFoundException({
+				code: 'SITE_PROMO_CODE_NOT_FOUND',
+				message: 'This code is not valid.',
+			});
+		}
+
+		return rule;
 	}
 
 	/**
@@ -276,6 +371,46 @@ export class StoreSitesPublicService {
 	//#endregion
 
 	//#region Private Methods
+
+	/**
+	 * Rules as the site can give them. A product that is not sold there leaves
+	 * its rule; a rule left with none is gone (it was never of the whole
+	 * purchase), and so is a combo that lost a product, since it could never be
+	 * completed, and a rule of other stores than the site's.
+	 */
+	private _rulesOverSellables(
+		rules: IPriceRule[],
+		site: IStoreSite,
+		sellables: ISiteSellable[],
+	): IPriceRule[] {
+		const sellableIds: Set<string> = new Set(
+			sellables.map((sellable: ISiteSellable) => String(sellable.product._id)),
+		);
+
+		const storeId: string = String(site.storeId);
+
+		return rules.reduce((kept: IPriceRule[], rule: IPriceRule) => {
+			const productIds: string[] = rule.productIds.filter((productId: string) =>
+				sellableIds.has(productId),
+			);
+
+			const isOfPurchase: boolean = !rule.productIds.length;
+
+			const isOfStore: boolean =
+				!rule.storeIds.length || rule.storeIds.includes(storeId);
+
+			const isComboBroken: boolean =
+				rule.type === PriceRulesEnum.Type.COMBO &&
+				productIds.length !== rule.productIds.length;
+
+			if (isOfStore && (isOfPurchase || productIds.length) && !isComboBroken) {
+				// A site is of one store: the cart needs no store to apply it.
+				kept.push({ ...rule, productIds, storeIds: [] });
+			}
+
+			return kept;
+		}, []);
+	}
 
 	/** The published site with its owner and store, only while both allow it. */
 	private async _contextIfOnline(

@@ -4,6 +4,8 @@ import { schemasModule } from '../../infra/database/mongo/schemas';
 import EmailTransportService from '../../infra/services/email-transport/email-transport.service';
 import { AppsCoreModule } from '../apps/core/apps-core.module';
 import { CustomersModule } from '../customers/customers.module';
+import { DiscountsModule } from '../discounts/discounts.module';
+import { PromoCodesModule } from '../promo-codes/promo-codes.module';
 import { EmployeesModule } from '../employees/employees.module';
 import { FeatureLimitsModule } from '../feature-limits/feature-limits.module';
 import { FilesModule } from '../files/files.module';
@@ -22,6 +24,7 @@ import { SiteChatInboxAdapter } from './site-chat.inbox-adapter';
 import { SiteChatService } from './site-chat.service';
 import { SiteContactDeliveryService } from './site-contact-delivery.service';
 import { SiteOrderRateLimiter } from './site-order-rate-limiter';
+import { SitePromoCodeRateLimiter } from './site-promo-code-rate-limiter';
 import { StoreSiteMocksController } from './store-site-mocks.controller';
 import { StoreSiteMocksService } from './store-site-mocks.service';
 import { StoreSiteOrdersService } from './store-site-orders.service';
@@ -47,6 +50,8 @@ import { StoreSitesStatusProvider } from './store-sites.status.provider';
 		ProductItemsModule,
 		SalesModule,
 		CustomersModule,
+		PromoCodesModule,
+		DiscountsModule,
 		EmployeesModule,
 		UsersModule,
 	],
@@ -74,6 +79,7 @@ import { StoreSitesStatusProvider } from './store-sites.status.provider';
 		StoreChatDeletionService,
 		StoreSiteOrdersService,
 		SiteOrderRateLimiter,
+		SitePromoCodeRateLimiter,
 		StoreSitesStatusProvider,
 	],
 	exports: [

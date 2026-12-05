@@ -31,7 +31,7 @@ import {
 } from './interfaces/transactions.types';
 import { buildTransactionFilter } from './transactions-filter';
 import {
-	PERIOD_FORMATS,
+	resolvePeriodFormat,
 	resolveTimezone,
 	shapeSummary,
 } from './transactions-summary';
@@ -181,8 +181,7 @@ export class TransactionsService {
 			{ excludeCanceledByDefault: true },
 		);
 
-		const format: string =
-			PERIOD_FORMATS[request?.granularity === 'day' ? 'day' : 'month'];
+		const format: string = resolvePeriodFormat(request?.granularity);
 
 		const timezone: string = resolveTimezone(request?.timezone);
 

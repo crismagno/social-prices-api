@@ -1,3 +1,4 @@
+import { IPriceRule } from '../../../shared/common/price-rules/price-rules.type';
 import { IProductYearRange } from '../../products/interfaces/product.interface';
 import { IProductItem } from '../../product-items/interfaces/product-item.interface';
 import { IProduct } from '../../products/interfaces/product.interface';
@@ -78,10 +79,18 @@ export interface IPublicSiteCard {
 	sells: boolean;
 }
 
+/** A discount of the site as the cart needs it: the rule, never its owner. */
+export type IPublicSiteDiscount = IPriceRule;
+
 export interface IPublicStoreSite {
 	site: TPublicSite;
 	store: IPublicSiteStore;
 	products: IPublicSiteProduct[];
+	/**
+	 * The discounts of products the cart of the site applies; the order applies
+	 * them again. A promo code is never here: it is given for its code only.
+	 */
+	discounts: IPublicSiteDiscount[];
 }
 
 /** A site that may be shown, with who owns it and which store it sells for. */

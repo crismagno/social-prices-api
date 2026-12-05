@@ -1,6 +1,6 @@
 import TransactionsEnum from './transactions.enum';
 
-export type TTransactionGranularity = 'day' | 'month';
+export type TTransactionGranularity = 'hour' | 'day' | 'month' | 'year';
 
 export interface ITransactionFilters {
 	type?: TransactionsEnum.Type[];

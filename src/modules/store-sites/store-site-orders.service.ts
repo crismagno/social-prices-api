@@ -11,6 +11,12 @@ import { CustomersService } from '../customers/customers.service';
 import { ICustomer } from '../customers/interfaces/customer.interface';
 import { EmployeesService } from '../employees/employees.service';
 import { IEmployee } from '../employees/interfaces/employee.interface';
+import { normalizePromoCode } from '../../shared/common/price-rules/price-rules-calculator';
+import { IPriceRule } from '../../shared/common/price-rules/price-rules.type';
+import {
+	calculateSaleDiscounts,
+	ISaleDiscountsResult,
+} from '../../shared/common/price-rules/sale-discounts-calculator';
 import CreateSaleDto, {
 	SaleStoreProductDto,
 	SaleTotalsDto,
@@ -96,10 +102,40 @@ export class StoreSiteOrdersService {
 		// that are neither cannot use up the site's allowance.
 		this._siteOrderRateLimiter.assertAllowed(visitorAddress, site.slug);
 
+		const sellables: ISiteSellable[] =
+			await this._storeSitesPublicService.findSellables(site);
+
 		const lines: IOrderLine[] = this._resolveLinesOrFail(
 			this._sumQuantities(createSiteOrderDto.items),
-			await this._storeSitesPublicService.findSellables(site),
+			sellables,
 		);
+
+		// Read again here: the discount of an order is never the browser's.
+		const typedCode: string = normalizePromoCode(createSiteOrderDto.promoCode);
+
+		const discountRules: IPriceRule[] =
+			await this._storeSitesPublicService.findDiscountRules(site, sellables);
+
+		const promoCodeRules: IPriceRule[] =
+			await this._storeSitesPublicService.findPromoCodeRules(
+				site,
+				sellables,
+				typedCode,
+			);
+
+		// The cart showed a total with this code: an order without its discount
+		// would charge something else, so it is refused and the visitor is told.
+		if (
+			typedCode &&
+			!promoCodeRules.some(
+				(rule: IPriceRule) => normalizePromoCode(rule.code) === typedCode,
+			)
+		) {
+			throw new BadRequestException({
+				code: 'SITE_ORDER_PROMO_CODE_INVALID',
+				message: 'This code is no longer valid.',
+			});
+		}
 
 		const ownerUserId: string = String(owner._id);
 
@@ -119,6 +155,8 @@ export class StoreSiteOrdersService {
 					createSiteOrderDto,
 					contact,
 					lines,
+					discountRules,
+					promoCodeRules,
 					store,
 					ownerUserId,
 					adminEmployeeId: String(admin._id),
@@ -338,6 +376,8 @@ export class StoreSiteOrdersService {
 		createSiteOrderDto,
 		contact: { email, address, phoneNumber, note },
 		lines,
+		discountRules,
+		promoCodeRules,
 		store,
 		ownerUserId,
 		adminEmployeeId,
@@ -346,13 +386,30 @@ export class StoreSiteOrdersService {
 		createSiteOrderDto: CreateSiteOrderDto;
 		contact: IOrderContact;
 		lines: IOrderLine[];
+		discountRules: IPriceRule[];
+		promoCodeRules: IPriceRule[];
 		store: IStore;
 		ownerUserId: string;
 		adminEmployeeId: string;
 		customerId: string;
 	}): CreateSaleDto {
+		// The discounts of the products first, then the code over what they left.
+		const discounts: ISaleDiscountsResult = calculateSaleDiscounts({
+			discounts: discountRules,
+			promoCodes: promoCodeRules,
+			lines: lines.map(({ sellable, quantity }: IOrderLine) => ({
+				productId: String(sellable.product._id),
+				price: sellable.item.price,
+				quantity,
+			})),
+			typedCode: createSiteOrderDto.promoCode,
+		});
+
 		const products: SaleStoreProductDto[] = lines.map(
-			({ sellable, quantity }: IOrderLine): SaleStoreProductDto => ({
+			(
+				{ sellable, quantity }: IOrderLine,
+				index: number,
+			): SaleStoreProductDto => ({
 				productId: String(sellable.product._id),
 				productItemId: String(sellable.item._id),
 				price: sellable.item.price,
@@ -360,7 +417,9 @@ export class StoreSiteOrdersService {
 				barcode: sellable.item.barcode ?? null,
 				sku: sellable.item.sku ?? null,
 				note: null,
-				discount: null,
+				discount: discounts.lines[index].amount
+					? { distributedAmount: discounts.lines[index].amount }
+					: null,
 				isValid: true,
 				isCompleted: false,
 			}),
@@ -375,12 +434,25 @@ export class StoreSiteOrdersService {
 				) * 100,
 			) / 100;
 
+		const discountAmount: number = Math.min(
+			discounts.totalAmount,
+			subtotalAmount,
+		);
+
 		const totals: SaleTotalsDto = {
 			subtotalAmount,
-			discount: null,
+			discount: discountAmount
+				? {
+						distributed: {
+							amount: discountAmount,
+							note: discounts.names.join(', ') || null,
+						},
+				  }
+				: null,
 			tax: null,
 			shipping: null,
-			totalFinalAmount: subtotalAmount,
+			totalFinalAmount:
+				Math.round((subtotalAmount - discountAmount) * 100) / 100,
 		};
 
 		return {
@@ -426,7 +498,12 @@ export class StoreSiteOrdersService {
 					storeId: String(store._id),
 					customerId,
 					products,
-					totals: { ...totals, discount: null },
+					totals: {
+						...totals,
+						discount: discountAmount
+							? { distributedAmount: discountAmount }
+							: null,
+					},
 				},
 			],
 		} as CreateSaleDto;

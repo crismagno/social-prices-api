@@ -67,6 +67,8 @@ const build = ({
 	assertAllowed,
 	invite,
 	checkout,
+	discountRules = [],
+	promoCodeRules = [],
 }: any = {}) => {
 	const findSellables: jest.Mock = jest.fn().mockResolvedValue(sellables);
 
@@ -85,6 +87,8 @@ const build = ({
 				store: { _id: STORE, userId: OWNER, addresses: [] },
 			}),
 		findSellables,
+		findDiscountRules: jest.fn().mockResolvedValue(discountRules),
+		findPromoCodeRules: jest.fn().mockResolvedValue(promoCodeRules),
 	};
 
 	const salesService: any = {
@@ -110,6 +114,7 @@ const build = ({
 		salesService,
 		customersService,
 		rateLimiter,
+		publicService,
 		service: new StoreSiteOrdersService(
 			publicService,
 			salesService,
@@ -615,6 +620,132 @@ describe('StoreSiteOrdersService', () => {
 			expect(sale.buyer.address).toBeNull();
 			expect(sale.note).toBeNull();
 			expect(customersService.findByOwnerUserIdAndEmail).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('discounts of the site', () => {
+		const tenOffP1 = {
+			_id: 'rule-1',
+			name: 'Ten off',
+			code: null,
+			type: 'SIMPLE',
+			valueType: 'PERCENTAGE',
+			value: 10,
+			productIds: [P1],
+			minQuantity: null,
+			isActive: true,
+		};
+
+		it('sends the sale without a discount when the site has no rule', async () => {
+			const { service, salesService } = build();
+
+			await service.create('atelie', '1.1.1.1', order());
+
+			const sale: any = sentSale(salesService);
+
+			expect(sale.totals).toMatchObject({
+				subtotalAmount: 130,
+				discount: null,
+				totalFinalAmount: 130,
+			});
+			expect(sale.stores[0].totals.discount).toBeNull();
+			expect(
+				sale.stores[0].products.map((product: any) => product.discount),
+			).toEqual([null, null]);
+		});
+
+		it('takes the rules of the site off the lines and the totals', async () => {
+			const { service, salesService } = build({ discountRules: [tenOffP1] });
+
+			await service.create('atelie', '1.1.1.1', order());
+
+			const sale: any = sentSale(salesService);
+
+			expect(
+				sale.stores[0].products.map((product: any) => product.discount),
+			).toEqual([{ distributedAmount: 10 }, null]);
+			expect(sale.totals).toMatchObject({
+				subtotalAmount: 130,
+				discount: { distributed: { amount: 10, note: 'Ten off' } },
+				totalFinalAmount: 120,
+			});
+			expect(sale.stores[0].totals).toMatchObject({
+				subtotalAmount: 130,
+				discount: { distributedAmount: 10 },
+				totalFinalAmount: 120,
+			});
+		});
+	});
+
+	describe('a promo code typed in the cart', () => {
+		const coded = {
+			_id: 'rule-2',
+			name: 'Summer',
+			code: 'VERAO10',
+			type: 'SIMPLE',
+			valueType: 'PERCENTAGE',
+			value: 10,
+			productIds: [],
+			minQuantity: null,
+			isActive: true,
+		};
+
+		it('asks for the rules with the code, and takes its discount off', async () => {
+			const { service, salesService, publicService } = build({
+				promoCodeRules: [coded],
+			});
+
+			await service.create(
+				'atelie',
+				'1.1.1.1',
+				order({ promoCode: ' verao10 ' }),
+			);
+
+			expect(publicService.findPromoCodeRules.mock.calls[0][2]).toBe('VERAO10');
+			expect(sentSale(salesService).totals).toMatchObject({
+				discount: { distributed: { amount: 13, note: 'Summer' } },
+				totalFinalAmount: 117,
+			});
+		});
+
+		it('refuses the order when the code is not valid anymore', async () => {
+			const { service, salesService } = build();
+
+			const error: any = await service
+				.create('atelie', '1.1.1.1', order({ promoCode: 'VERAO10' }))
+				.catch((caught: unknown) => caught);
+
+			expect(error).toBeInstanceOf(BadRequestException);
+			expect(error.getResponse().code).toBe('SITE_ORDER_PROMO_CODE_INVALID');
+			expect(salesService.createManual).not.toHaveBeenCalled();
+		});
+
+		it('takes the code off the price the discounts of the products left', async () => {
+			const tenOffP1 = {
+				...coded,
+				_id: 'd1',
+				name: 'Ten off',
+				code: null,
+				productIds: [P1],
+			};
+
+			const { service, salesService } = build({
+				discountRules: [tenOffP1],
+				promoCodeRules: [coded],
+			});
+
+			await service.create(
+				'atelie',
+				'1.1.1.1',
+				order({ promoCode: 'VERAO10' }),
+			);
+
+			// P1: 100 → 90 → 81; P2: 30 → 27. 10 of discount, 12 of the code.
+			expect(sentSale(salesService).totals).toMatchObject({
+				subtotalAmount: 130,
+				discount: { distributed: { amount: 22, note: 'Ten off, Summer' } },
+				totalFinalAmount: 108,
+			});
 		});
 	});
 });

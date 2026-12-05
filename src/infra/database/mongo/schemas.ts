@@ -21,6 +21,8 @@ import { ProductItemSchema } from '../../../modules/product-items/interfaces/pro
 import { ProductSchema } from '../../../modules/products/interfaces/product.schema';
 import { SaleSchema } from '../../../modules/sales/interfaces/sale.schema';
 import { StoreSchema } from '../../../modules/stores/interfaces/store.schema';
+import { DiscountSchema } from '../../../modules/discounts/interfaces/discounts.schema';
+import { PromoCodeSchema } from '../../../modules/promo-codes/interfaces/promo-codes.schema';
 import { TagSchema } from '../../../modules/tags/interfaces/tags.schema';
 import { NoteSchema } from '../../../modules/notes/interfaces/note.schema';
 import { TransactionSchema } from '../../../modules/transactions/interfaces/transaction.schema';
@@ -44,6 +46,8 @@ export const schemasName = {
 	sale: 'Sale',
 	counter: 'Counter',
 	tag: 'Tag',
+	promoCode: 'PromoCode',
+	discount: 'Discount',
 	employee: 'Employee',
 	fileUpload: 'FileUpload',
 	log: 'Log',
@@ -98,6 +102,12 @@ export const schemasModule = {
 	]),
 	counter: MongooseModule.forFeature([
 		{ name: schemasName.counter, schema: CounterSchema },
+	]),
+	discount: MongooseModule.forFeature([
+		{ name: schemasName.discount, schema: DiscountSchema },
+	]),
+	promoCode: MongooseModule.forFeature([
+		{ name: schemasName.promoCode, schema: PromoCodeSchema },
 	]),
 	tag: MongooseModule.forFeature([
 		{ name: schemasName.tag, schema: TagSchema },

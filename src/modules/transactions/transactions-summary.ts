@@ -22,9 +22,17 @@ export interface IPeriodRow {
 }
 
 export const PERIOD_FORMATS: Record<TTransactionGranularity, string> = {
+	hour: '%Y-%m-%dT%H',
 	day: '%Y-%m-%d',
 	month: '%Y-%m',
+	year: '%Y',
 };
+
+// The granularity comes from the request body: anything unknown is a month.
+export const resolvePeriodFormat = (granularity?: string): string =>
+	Object.prototype.hasOwnProperty.call(PERIOD_FORMATS, granularity ?? '')
+		? PERIOD_FORMATS[granularity as TTransactionGranularity]
+		: PERIOD_FORMATS.month;
 
 // `$dateToString` throws on an unknown zone, so anything that is not a real
 // IANA zone falls back to UTC instead of turning into a 500.

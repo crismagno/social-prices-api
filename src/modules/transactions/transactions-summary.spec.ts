@@ -1,4 +1,8 @@
-import { resolveTimezone, shapeSummary } from './transactions-summary';
+import {
+	resolvePeriodFormat,
+	resolveTimezone,
+	shapeSummary,
+} from './transactions-summary';
 
 describe('shapeSummary', () => {
 	it('computes totals and balance, rounded to 2 decimals', () => {
@@ -74,6 +78,24 @@ describe('resolveTimezone', () => {
 		'falls back to UTC for %p',
 		(value) => {
 			expect(resolveTimezone(value as any)).toBe('UTC');
+		},
+	);
+});
+
+describe('resolvePeriodFormat', () => {
+	it.each([
+		['hour', '%Y-%m-%dT%H'],
+		['day', '%Y-%m-%d'],
+		['month', '%Y-%m'],
+		['year', '%Y'],
+	])('formats %p as %p', (granularity, format) => {
+		expect(resolvePeriodFormat(granularity)).toBe(format);
+	});
+
+	it.each([undefined, '', 'week', 'toString', '__proto__'])(
+		'falls back to the month for %p',
+		(value) => {
+			expect(resolvePeriodFormat(value as any)).toBe('%Y-%m');
 		},
 	);
 });
