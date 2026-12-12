@@ -1,0 +1,94 @@
+name: Docker
+
+on:
+  workflow_call:
+    inputs:
+      ecr_repository_uri:
+        required: true
+        type: string
+
+      image_tag:
+        required: true
+        type: string
+
+      environment:
+        required: true
+        type: string
+
+    secrets:
+      AWS_ROLE_ARN:
+        required: true
+
+    outputs:
+      image:
+        description: 'Full Docker image URI'
+        value: ${{ jobs.docker.outputs.image }}
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    outputs:
+      image: ${{ steps.image.outputs.uri }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker image
+        env:
+          ECR_URI: ${{ inputs.ecr_repository_uri }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          docker build -t "$ECR_URI:$IMAGE_TAG" .
+
+      - name: Tag Docker image
+        env:
+          ECR_URI: ${{ inputs.ecr_repository_uri }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ "$ENVIRONMENT" = "production" ]; then
+            docker tag "$ECR_URI:$IMAGE_TAG" "$ECR_URI:latest"
+          elif [ "$ENVIRONMENT" = "development" ]; then
+            docker tag "$ECR_URI:$IMAGE_TAG" "$ECR_URI:develop"
+          else
+            echo "Invalid environment: $ENVIRONMENT"
+            exit 1
+          fi
+
+      - name: Push Docker image
+        env:
+          ECR_URI: ${{ inputs.ecr_repository_uri }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          docker push "$ECR_URI:$IMAGE_TAG"
+
+          if [ "$ENVIRONMENT" = "production" ]; then
+            docker push "$ECR_URI:latest"
+          elif [ "$ENVIRONMENT" = "development" ]; then
+            docker push "$ECR_URI:develop"
+          fi
+
+      - name: Set image output
+        id: image
+        env:
+          ECR_URI: ${{ inputs.ecr_repository_uri }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          echo "uri=$ECR_URI:$IMAGE_TAG" >> "$GITHUB_OUTPUT"
