@@ -1,11 +1,6 @@
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-} from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
-import UsersEnum from '../users.enum';
+import PersonEnum from '../../../../shared/common/person/person.enum';
 
 export default class UpdateUserDto {
 	@IsString()
@@ -17,10 +12,22 @@ export default class UpdateUserDto {
 
 	@IsString()
 	@IsOptional()
-	@IsEnum(UsersEnum.Gender)
-	gender: UsersEnum.Gender | null;
+	@IsEnum(PersonEnum.Gender)
+	gender: PersonEnum.Gender | null;
 
 	@IsString()
 	@IsOptional()
 	about: string | null;
+
+	@IsString()
+	@IsOptional()
+	idNumber: string | null;
+
+	@IsString()
+	@IsOptional()
+	cpf: string | null;
+
+	@IsString()
+	@IsOptional()
+	cnpj: string | null;
 }

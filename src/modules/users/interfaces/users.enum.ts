@@ -8,26 +8,24 @@ namespace UsersEnum {
 		PENDING = 'PENDING',
 		ACTIVE = 'ACTIVE',
 		STOPPED = 'STOPPED',
-	}
-
-	export enum Gender {
-		FEMALE = 'FEMALE',
-		MALE = 'MALE',
-		OTHER = 'OTHER',
+		INACTIVE = 'INACTIVE',
 	}
 
 	export enum Type {
-		MOBILE = 'MOBILE',
-		HOME = 'HOME',
-		BUSINESS = 'BUSINESS',
-		OTHER = 'OTHER',
+		COMPANY = 'COMPANY',
+		/** Someone who buys from stores: sees only the sales made for them. */
+		CUSTOMER = 'CUSTOMER',
 	}
 
-	export enum PhoneNumberMessenger {
-		WHATSAPP = 'WHATSAPP',
-		TELEGRAM = 'TELEGRAM',
-		MESSENGER = 'MESSENGER',
-		OTHER = 'OTHER',
+	/** The date range the sales chart opens with. */
+	export enum SalesChartDateRange {
+		LAST_7_DAYS = 'LAST_7_DAYS',
+		LAST_30_DAYS = 'LAST_30_DAYS',
+		LAST_3_MONTHS = 'LAST_3_MONTHS',
+		LAST_6_MONTHS = 'LAST_6_MONTHS',
+		LAST_12_MONTHS = 'LAST_12_MONTHS',
+		THIS_MONTH = 'THIS_MONTH',
+		THIS_YEAR = 'THIS_YEAR',
 	}
 }
 

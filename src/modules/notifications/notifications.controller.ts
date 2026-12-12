@@ -4,22 +4,23 @@ import {
 	Get,
 	Param,
 	Post,
-	Request,
 	UsePipes,
 	ValidationPipe,
 } from '@nestjs/common';
 
+import { AllowCustomer } from '../../shared/decorators/custom.decorator';
 import { ValidationParamsPipe } from '../../shared/pipes/validation-params-pipe';
 import {
 	ITableStateRequest,
 	ITableStateResponse,
 } from '../../shared/utils/table/table-state.interface';
-import AuthEnum from '../auth/interfaces/auth.enum';
+import { AuthPayload } from '../auth/decorators/current-user.decorator';
 import { IAuthPayload } from '../auth/interfaces/auth.types';
 import UpdateToSeenDto from './interfaces/dto/updateToSeen.dto';
 import { INotification } from './interfaces/notification.interface';
 import { NotificationsService } from './notifications.service';
 
+@AllowCustomer()
 @Controller('api/v1/notifications')
 export class NotificationsController {
 	constructor(private _notificationsService: NotificationsService) {}
@@ -27,12 +28,9 @@ export class NotificationsController {
 	@Post('/userTableState')
 	@UsePipes(ValidationPipe)
 	public async findByUserTableState(
-		@Request() request: any,
+		@AuthPayload() authPayload: IAuthPayload,
 		@Body() tableState: ITableStateRequest<INotification>,
 	): Promise<ITableStateResponse<INotification[]>> {
-		const authPayload: IAuthPayload =
-			request[AuthEnum.RequestProps.AUTH_PAYLOAD];
-
 		return await this._notificationsService.findByUserTableState(
 			authPayload._id,
 			tableState,
@@ -41,10 +39,9 @@ export class NotificationsController {
 
 	@Get('/countNotSeenByUser')
 	@UsePipes(ValidationPipe)
-	public async countNotSeenByUser(@Request() request: any): Promise<number> {
-		const authPayload: IAuthPayload =
-			request[AuthEnum.RequestProps.AUTH_PAYLOAD];
-
+	public async countNotSeenByUser(
+		@AuthPayload() authPayload: IAuthPayload,
+	): Promise<number> {
 		return await this._notificationsService.countNotSeenByUser(authPayload._id);
 	}
 
@@ -58,11 +55,18 @@ export class NotificationsController {
 		);
 	}
 
+	@Post('/updateAllToSeen')
+	public async updateAllToSeen(
+		@AuthPayload() authPayload: IAuthPayload,
+	): Promise<void> {
+		await this._notificationsService.updateAllToSeenByUser(authPayload._id);
+	}
+
 	@Get('/:notificationId')
 	@UsePipes(ValidationPipe)
 	public async findById(
 		@Param('notificationId', ValidationParamsPipe) notificationId: string,
-	): Promise<INotification> {
+	): Promise<INotification | null> {
 		return await this._notificationsService.findById(notificationId);
 	}
 }

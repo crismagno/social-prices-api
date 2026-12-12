@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+
+<html lang='en'>
+
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta charset='UTF-8' />
+
+	<style type="text/css">
+		* {
+			box-sizing: border-box;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+
+		body {
+			font-family: Arial, Helvetica, sans-serif;
+			font-size: 12px;
+			line-height: 1.45;
+			color: #1e293b;
+			margin: 0;
+		}
+
+		a {
+			color: #2563eb;
+			text-decoration: none;
+			word-break: break-all;
+		}
+
+		img {
+			object-fit: cover;
+		}
+
+		.muted {
+			color: #64748b;
+		}
+
+		.small {
+			font-size: 11px;
+		}
+
+		.num {
+			text-align: right;
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.avoid-break {
+			break-inside: avoid;
+			page-break-inside: avoid;
+		}
+
+		/* Header */
+		.header {
+			display: flex;
+			justify-content: space-between;
+			align-items: flex-start;
+			padding-bottom: 14px;
+			border-bottom: 2px solid #1e293b;
+		}
+
+		.seller {
+			display: flex;
+			align-items: center;
+		}
+
+		.seller img {
+			border-radius: 50%;
+			margin-right: 10px;
+		}
+
+		.seller-name {
+			font-size: 14px;
+			font-weight: bold;
+		}
+
+		.seller div div {
+			line-height: 1.5;
+		}
+
+		.document {
+			text-align: right;
+		}
+
+		.document-title {
+			font-size: 11px;
+			font-weight: bold;
+			letter-spacing: 1.5px;
+			text-transform: uppercase;
+			color: #64748b;
+		}
+
+		.document-number {
+			font-size: 24px;
+			font-weight: bold;
+			line-height: 1.2;
+		}
+
+		/* Status strip */
+		.strip {
+			display: flex;
+			border: 1px solid #e2e8f0;
+			border-radius: 8px;
+			background-color: #f8fafc;
+			margin-top: 16px;
+		}
+
+		.strip-item {
+			flex: 1;
+			padding: 8px 12px;
+			border-left: 1px solid #e2e8f0;
+		}
+
+		.strip-item:first-child {
+			border-left: none;
+		}
+
+		.label {
+			font-size: 10px;
+			font-weight: bold;
+			letter-spacing: 0.6px;
+			text-transform: uppercase;
+			color: #64748b;
+		}
+
+		.value {
+			font-size: 13px;
+			font-weight: bold;
+		}
+
+		/* Customer + delivery */
+		.columns {
+			display: flex;
+			margin-top: 12px;
+		}
+
+		.card {
+			flex: 1;
+			border: 1px solid #e2e8f0;
+			border-radius: 8px;
+			padding: 12px;
+		}
+
+		.card+.card {
+			margin-left: 12px;
+		}
+
+		.card-title {
+			font-size: 10px;
+			font-weight: bold;
+			letter-spacing: 0.6px;
+			text-transform: uppercase;
+			color: #64748b;
+			margin-bottom: 8px;
+		}
+
+		.customer {
+			display: flex;
+			align-items: center;
+		}
+
+		.customer img {
+			border-radius: 50%;
+			margin-right: 10px;
+		}
+
+		.customer-name {
+			font-size: 14px;
+			font-weight: bold;
+		}
+
+		.field {
+			margin-bottom: 6px;
+		}
+
+		.field:last-child {
+			margin-bottom: 0;
+		}
+
+		/* Products */
+		.section-title {
+			font-size: 10px;
+			font-weight: bold;
+			letter-spacing: 0.6px;
+			text-transform: uppercase;
+			color: #64748b;
+			margin: 20px 0 6px;
+		}
+
+		.store-name {
+			font-size: 13px;
+			font-weight: bold;
+			margin: 10px 0 4px;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+		}
+
+		thead {
+			display: table-header-group;
+		}
+
+		th {
+			font-size: 10px;
+			letter-spacing: 0.6px;
+			text-transform: uppercase;
+			color: #64748b;
+			text-align: left;
+			padding: 6px 8px;
+			background-color: #f1f5f9;
+			border-bottom: 1px solid #cbd5e1;
+		}
+
+		th.num {
+			text-align: right;
+		}
+
+		td {
+			padding: 7px 8px;
+			border-bottom: 1px solid #e2e8f0;
+			vertical-align: middle;
+		}
+
+		tr {
+			break-inside: avoid;
+			page-break-inside: avoid;
+		}
+
+		.product {
+			display: flex;
+			align-items: center;
+		}
+
+		.product img {
+			border-radius: 6px;
+			margin-right: 8px;
+			flex-shrink: 0;
+		}
+
+		.product-name {
+			font-weight: bold;
+		}
+
+		.row-completed td {
+			background-color: #f0fdf4;
+		}
+
+		.row-invalid td {
+			background-color: #fef2f2;
+		}
+
+		/* Totals + payments */
+		.summary {
+			display: flex;
+			justify-content: space-between;
+			align-items: flex-start;
+			margin-top: 16px;
+		}
+
+		.summary-box {
+			width: 48%;
+		}
+
+		.line {
+			display: flex;
+			justify-content: space-between;
+			padding: 3px 0;
+		}
+
+		.line-strong {
+			font-size: 15px;
+			font-weight: bold;
+			color: #1e293b;
+			border-top: 2px solid #1e293b;
+			margin-top: 6px;
+			padding-top: 6px;
+		}
+
+		.line-divided {
+			border-top: 1px solid #e2e8f0;
+			margin-top: 4px;
+			padding-top: 6px;
+		}
+
+		.note {
+			border-left: 3px solid #cbd5e1;
+			padding: 2px 0 2px 10px;
+			white-space: pre-wrap;
+			word-break: break-word;
+		}
+
+		/* Footer */
+		.footer {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-top: 28px;
+			padding-top: 10px;
+			border-top: 1px solid #e2e8f0;
+		}
+
+		.footer img {
+			border-radius: 50%;
+		}
+	</style>
+</head>
+
+<body>
+	<div class="header">
+		<div class="seller">
+			<img src="{{user.avatar}}" width="56" height="56" />
+
+			<div>
+				<div class="seller-name">{{user.name}}</div>
+				<div><a href="mailto:{{user.email}}">{{user.email}}</a></div>
+				<div><a href="tel:{{user.phoneNumber}}">{{user.phoneNumber}}</a></div>
+			</div>
+		</div>
+
+		<div class="document">
+			<div class="document-title">Sale Summary</div>
+			<div class="document-number">#{{saleNumber}}</div>
+			{{#if saleNumberManual}}
+			<div class="muted small">Manual number: {{saleNumberManual}}</div>
+			{{/if}}
+			<div class="muted small">Created: {{createdDate}}</div>
+			<div class="muted small">Last updated: {{lastUpdated}}</div>
+		</div>
+	</div>
+
+	<div class="strip avoid-break">
+		<div class="strip-item">
+			<div class="label">Sale Status</div>
+			<div class="value">{{saleStatus}}</div>
+		</div>
+
+		<div class="strip-item">
+			<div class="label">Payment Status</div>
+			<div class="value">{{paymentStatus}}</div>
+		</div>
+
+		<div class="strip-item">
+			<div class="label">Delivery Type</div>
+			<div class="value">{{deliveryType}}</div>
+		</div>
+
+		<div class="strip-item">
+			<div class="label">Delivery At</div>
+			<div class="value">{{#if deliveryAt}}{{deliveryAt}}{{else}}—{{/if}}</div>
+		</div>
+	</div>
+
+	<div class="columns avoid-break">
+		<div class="card">
+			<div class="card-title">Customer</div>
+
+			<div class="customer">
+				<img src="{{customer.avatar}}" width="48" height="48" />
+
+				<div>
+					<div class="customer-name">{{customer.name}}</div>
+					<div class="muted">{{customer.email}}</div>
+					<div class="muted">{{customer.phone}}</div>
+					<div class="muted small">
+						{{customer.birthDate}}{{#if customer.birthDate}}{{#if customer.gender}} · {{/if}}{{/if}}{{customer.gender}}
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="card">
+			<div class="card-title">Delivery</div>
+
+			<div class="field">
+				<div class="muted small">Shipping Address</div>
+				<div>{{#if shippingAddress}}{{shippingAddress}}{{else}}—{{/if}}</div>
+			</div>
+
+			{{#if trackingNumber}}
+			<div class="field">
+				<div class="muted small">Tracking Number</div>
+				{{#if trackingNumberUrl}}
+				<div><a href="{{trackingNumberUrl}}">{{trackingNumber}}</a></div>
+				{{else}}
+				<div>{{trackingNumber}}</div>
+				{{/if}}
+			</div>
+			{{/if}}
+		</div>
+	</div>
+
+	<div class="section-title">Store Products</div>
+
+	{{#each stores}}
+	<div class="store-name">{{name}}</div>
+
+	<table>
+		<thead>
+			<tr>
+				<th>Product</th>
+				<th class="num" style="width: 60px;">Qty</th>
+				<th class="num" style="width: 110px;">Price</th>
+				<th class="num" style="width: 120px;">Total</th>
+			</tr>
+		</thead>
+
+		<tbody>
+			{{#each products}}
+			<tr class="row-{{status}}">
+				<td>
+					<div class="product">
+						<img src="{{image}}" width="36" height="36" />
+
+						<div>
+							<div class="product-name">{{name}}</div>
+							<div class="muted small">
+								{{#if barcode}}Barcode: {{barcode}}{{/if}}{{#if barcode}}{{#if sku}} · {{/if}}{{/if}}{{#if sku}}SKU: {{sku}}{{/if}}
+							</div>
+						</div>
+					</div>
+				</td>
+				<td class="num">{{quantity}}</td>
+				<td class="num">{{price}}</td>
+				<td class="num"><b>{{total}}</b></td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	{{/each}}
+
+	<div class="summary avoid-break">
+		<div class="summary-box">
+			<div class="card">
+				<div class="card-title">Payment</div>
+
+				{{#each payments}}
+				<div class="line">
+					<span>{{type}}</span>
+					<span class="num">{{amount}}</span>
+				</div>
+				{{/each}}
+
+				<div class="line line-divided">
+					<span class="muted">Total Payment</span>
+					<span class="num">{{totalPayment}}</span>
+				</div>
+
+				<div class="line">
+					<b>Total After Payment</b>
+					<b class="num">{{totalAfterPayment}}</b>
+				</div>
+			</div>
+		</div>
+
+		<div class="summary-box">
+			<div class="line">
+				<span class="muted">Quantity</span>
+				<span class="num">{{totals.quantity}}</span>
+			</div>
+
+			<div class="line">
+				<span class="muted">Subtotal</span>
+				<span class="num">{{totals.subtotal}}</span>
+			</div>
+
+			<div class="line">
+				<span class="muted">Discount</span>
+				<span class="num">{{totals.discount}}</span>
+			</div>
+
+			<div class="line">
+				<span class="muted">Total After Discount</span>
+				<span class="num">{{totals.totalAfterDiscount}}</span>
+			</div>
+
+			<div class="line">
+				<span class="muted">Shipping</span>
+				<span class="num">{{totals.shipping}}</span>
+			</div>
+
+			<div class="line">
+				<span class="muted">Tax</span>
+				<span class="num">{{totals.tax}}</span>
+			</div>
+
+			<div class="line line-strong">
+				<span>Total</span>
+				<span class="num">{{totals.total}}</span>
+			</div>
+		</div>
+	</div>
+
+	{{#if noteToCustomer}}
+	<div class="avoid-break">
+		<div class="section-title">Note to Customer</div>
+		<div class="note">{{noteToCustomer}}</div>
+	</div>
+	{{/if}}
+
+	<div class="footer avoid-break">
+		<img src="{{logoSrc}}" width="36" height="36" />
+
+		<span class="muted small">Generated: {{dateNow}}</span>
+	</div>
+</body>
+
+</html>

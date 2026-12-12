@@ -1,18 +1,34 @@
 import mongoose from 'mongoose';
 
-import { IAddress } from '../../../shared/interfaces/address.interface';
-import { ICreatedAtEntity } from '../../../shared/interfaces/created-at.interface';
-import { IPhoneNumber } from '../../../shared/interfaces/phone-number';
-import { IUpdatedAtEntity } from '../../../shared/interfaces/updated-at.interface';
-import UsersEnum from '../../users/interfaces/users.enum';
+import { IAddress } from '../../../shared/common/address/address.interface';
+import { ICreatedAtEntity } from '../../../shared/common/global/created-at.interface';
+import { IUpdatedAtEntity } from '../../../shared/common/global/updated-at.interface';
+import PersonEnum from '../../../shared/common/person/person.enum';
+import { IPhoneNumber } from '../../../shared/common/phone/phone-number.interface';
+import { ISoftDeleteEntity } from '../../../shared/common/soft-delete/soft-delete.interface';
+import { ICustomer } from '../../customers/interfaces/customer.interface';
+import { IEmployee } from '../../employees/interfaces/employee.interface';
+import { IProductItem } from '../../product-items/interfaces/product-item.interface';
+import { IProduct } from '../../products/interfaces/product.interface';
+import { IStore } from '../../stores/interfaces/store.interface';
+import { IUser } from '../../users/interfaces/user.interface';
 import SalesEnum from './sales.enum';
 
-export interface ISale extends ICreatedAtEntity, IUpdatedAtEntity {
-	readonly _id: string;
-	description: string | null;
+export interface ISale
+	extends ICreatedAtEntity,
+		IUpdatedAtEntity,
+		ISoftDeleteEntity {
+	readonly _id: mongoose.Schema.Types.ObjectId;
 	createdByUserId: mongoose.Schema.Types.ObjectId | null;
+	user?: IUser;
+	updatedByUserId: mongoose.Schema.Types.ObjectId | null;
+	createdByEmployeeId: mongoose.Schema.Types.ObjectId | null;
+	updatedByEmployeeId: mongoose.Schema.Types.ObjectId | null;
+	createdByEmployee?: IEmployee;
+	updatedByEmployee?: IEmployee;
 	buyer: ISaleBuyer | null;
-	number: string;
+	number: number;
+	numberManual: string | null;
 	type: SalesEnum.Type;
 	totals: ISaleTotals;
 	header: ISaleHeader;
@@ -21,26 +37,59 @@ export interface ISale extends ICreatedAtEntity, IUpdatedAtEntity {
 	payments: ISalePayment[];
 	stores: ISaleStore[];
 	paymentStatus: SalesEnum.PaymentStatus;
-}
-
-export interface ISaleStore {
-	storeId: mongoose.Schema.Types.ObjectId;
-	number: string;
-	products: ISaleStoreProduct[];
-	totals: ISaleTotals;
-	customerId: mongoose.Schema.Types.ObjectId | null;
+	tagsIds: mongoose.Schema.Types.ObjectId[];
+	categoriesIds: mongoose.Schema.Types.ObjectId[];
+	deliveryAt: Date | null;
+	uploadFilename: string | null;
+	createdDate: Date; // Date of creation sale on his store parsed by user
+	filesUrl: string[];
+	noteToCustomer: string | null;
+	previousCustomerIds: string[];
+	isSendCustomerNotifications: boolean;
+	completedAt: Date | null;
+	/**
+	 * Only for an order sent from the site: when the store accepted it, which is
+	 * when its products left the stock. Null while it waits.
+	 */
+	siteOrderApprovedAt?: Date | null;
 }
 
 export interface ISaleTotals {
 	subtotalAmount: number;
 	discount: ISaleTotalsDiscount | null;
-	taxAmount: number | null;
-	shippingAmount: number | null;
+	tax: ISaleAmountNote | null;
+	shipping: ISaleAmountNote | null;
 	totalFinalAmount: number;
 }
 
+export interface ISaleStore {
+	storeId: mongoose.Schema.Types.ObjectId;
+	number: number;
+	products: ISaleStoreProduct[];
+	totals: ISaleStoreTotals;
+	store?: IStore;
+	/**
+	 * We can have different customerId by each store in a future when customer come doing a buy in shop so he can make a buy in multiple stores,
+	 * and each store by user can have a customerId specifically
+	 */
+	customerId: mongoose.Schema.Types.ObjectId | null;
+	customer?: ICustomer;
+}
+
+export interface ISaleStoreTotals {
+	subtotalAmount: number;
+	discount: ISaleStoreTotalsDiscount | null;
+	tax: ISaleAmountNote | null;
+	shipping: ISaleAmountNote | null;
+	totalFinalAmount: number;
+}
+
+export interface ISaleStoreTotalsDiscount {
+	distributedAmount: number | null;
+}
+
 export interface ISaleTotalsDiscount {
-	normal: number;
+	distributed: ISaleAmountNote;
 }
 
 export interface ISalePayment {
@@ -48,14 +97,22 @@ export interface ISalePayment {
 	status: SalesEnum.PaymentStatus;
 	amount: number;
 	provider: any | null;
+	note: string | null;
 }
 
 export interface ISaleStoreProduct {
-	productId: string;
+	product?: IProduct;
+	productId: mongoose.Schema.Types.ObjectId;
 	price: number;
 	quantity: number;
-	barCode: string;
+	barcode: string;
 	note: string | null;
+	discount: ISaleStoreProductDiscount | null;
+	isValid: boolean;
+	isCompleted: boolean;
+	sku: string;
+	productItemId: mongoose.Schema.Types.ObjectId;
+	productItem?: IProductItem;
 }
 
 export interface ISaleHeader {
@@ -70,14 +127,28 @@ export interface ISaleHeaderBilling {
 
 export interface ISaleHeaderShipping {
 	address: IAddress | null;
+	trackingNumber: string | null;
 }
 
 export interface ISaleBuyer {
 	userId: mongoose.Schema.Types.ObjectId | null;
-	email: string;
+	/** A customer may have no email: the sale is still recorded. */
+	email: string | null;
 	name: string;
 	birthDate: Date | null;
-	gender: UsersEnum.Gender | null;
+	gender: PersonEnum.Gender | null;
 	phoneNumber: IPhoneNumber | null;
 	address: IAddress | null;
+	idNumber: string | null;
+	cpf: string | null;
+	cnpj: string | null;
+}
+
+export interface ISaleAmountNote {
+	amount: number;
+	note: string | null;
+}
+
+export interface ISaleStoreProductDiscount {
+	distributedAmount: number | null;
 }

@@ -1,5 +1,7 @@
 import { FilterQuery, Model } from 'mongoose';
 
+import FeatureLimitsEnum from '../feature-limits/interfaces/feature-limits.enum';
+import { FeatureLimitsService } from '../feature-limits/feature-limits.service';
 import {
 	BadRequestException,
 	Injectable,
@@ -36,6 +38,7 @@ export class CategoriesService {
 		@InjectModel(schemasName.category)
 		private readonly _categoryModel: Model<Category>,
 		private readonly _usersService: UsersService,
+		private readonly _featureLimitsService: FeatureLimitsService,
 	) {
 		this._logger = new Logger(CategoriesService.name);
 	}
@@ -44,7 +47,7 @@ export class CategoriesService {
 
 	// #region Public Methods
 
-	public async findById(categoryId: string): Promise<ICategory | undefined> {
+	public async findById(categoryId: string): Promise<ICategory | null> {
 		return this._categoryModel.findById(categoryId);
 	}
 
@@ -55,7 +58,7 @@ export class CategoriesService {
 	}
 
 	public async findByIdOrFail(categoryId: string): Promise<ICategory> {
-		const category: ICategory | undefined = await this.findById(categoryId);
+		const category: ICategory | null = await this.findById(categoryId);
 
 		if (!category) {
 			throw new NotFoundException('Category not found!');
@@ -68,7 +71,7 @@ export class CategoriesService {
 		ownerUserId: string,
 		type: CategoriesEnum.Type,
 		name: string,
-	): Promise<ICategory | undefined> {
+	): Promise<ICategory | null> {
 		return this._categoryModel.findOne({
 			ownerUserId,
 			type,
@@ -82,8 +85,11 @@ export class CategoriesService {
 		name: string,
 		categoryId?: string,
 	): Promise<void> {
-		const category: ICategory | undefined =
-			await this.findByOwnerUserIdTypeName(ownerUserId, type, name);
+		const category: ICategory | null = await this.findByOwnerUserIdTypeName(
+			ownerUserId,
+			type,
+			name,
+		);
 
 		if (!category) {
 			return;
@@ -145,7 +151,12 @@ export class CategoriesService {
 		createCategoryDto: CreateCategoryDto,
 		userId: string,
 	): Promise<ICategory> {
-		await this._usersService.findOneByUserIdOrFail(userId);
+		if (createCategoryDto.ownerUserId) {
+			await this._featureLimitsService.assertCanCreate(
+				String(createCategoryDto.ownerUserId),
+				FeatureLimitsEnum.Feature.CATEGORIES,
+			);
+		}
 
 		const now: Date = new Date();
 
@@ -164,6 +175,7 @@ export class CategoriesService {
 			description: createCategoryDto.description,
 			createdAt: now,
 			updatedAt: now,
+			color: createCategoryDto.color,
 		});
 
 		const newCategory: ICategory = await category.save();
@@ -173,10 +185,7 @@ export class CategoriesService {
 
 	public async update(
 		updateCategoryDto: UpdateCategoryDto,
-		userId: string,
 	): Promise<ICategory> {
-		await this._usersService.findOneByUserIdOrFail(userId);
-
 		await this.validateCreateOrUpdate(
 			updateCategoryDto.ownerUserId,
 			updateCategoryDto.type,
@@ -193,6 +202,7 @@ export class CategoriesService {
 						code: updateCategoryDto.code,
 						type: updateCategoryDto.type,
 						description: updateCategoryDto.description,
+						color: updateCategoryDto.color,
 					},
 				},
 				{
@@ -207,7 +217,25 @@ export class CategoriesService {
 		createCategoriesDto: CreateCategoryMultiDto,
 		userId: string,
 	): Promise<void> {
-		await this._usersService.findOneByUserIdOrFail(userId);
+		const amountByOwner: Map<string, number> = new Map();
+
+		for (const item of createCategoriesDto.categories) {
+			if (!item.ownerUserId) {
+				continue;
+			}
+
+			const owner: string = String(item.ownerUserId);
+
+			amountByOwner.set(owner, (amountByOwner.get(owner) ?? 0) + 1);
+		}
+
+		for (const [owner, amount] of amountByOwner) {
+			await this._featureLimitsService.assertCanCreate(
+				owner,
+				FeatureLimitsEnum.Feature.CATEGORIES,
+				amount,
+			);
+		}
 
 		const now: Date = new Date();
 
@@ -225,6 +253,7 @@ export class CategoriesService {
 						createdByUserId: userId,
 						createdAt: now,
 						updatedAt: now,
+						color: null,
 					};
 				},
 			),

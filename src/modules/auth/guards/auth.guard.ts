@@ -3,15 +3,22 @@ import { Request } from 'express';
 import {
 	CanActivate,
 	ExecutionContext,
+	ForbiddenException,
 	Injectable,
 	UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
 import AuthorizationToken from '../../../infra/authorization/authorization-token';
-import { IS_PUBLIC_KEY } from '../../../shared/decorators/custom.decorator';
+import {
+	ALLOWS_UNVALIDATED_SIGN_IN_KEY,
+	IS_ALLOW_CUSTOMER_KEY,
+	IS_MANAGER_ROUTE_KEY,
+	IS_PUBLIC_KEY,
+} from '../../../shared/decorators/custom.decorator';
+import UsersEnum from '../../users/interfaces/users.enum';
 import AuthEnum from '../interfaces/auth.enum';
-import { IAuthPayload } from '../interfaces/auth.types';
+import { IDecodedTokenPayload } from '../interfaces/auth.types';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -36,22 +43,81 @@ export class AuthGuard implements CanActivate {
 			return true;
 		}
 
+		const isManagerRoute: boolean =
+			!!this._reflector.getAllAndOverride<boolean>(IS_MANAGER_ROUTE_KEY, [
+				context.getHandler(),
+				context.getClass(),
+			]);
+
+		const allowsUnvalidatedSignIn: boolean =
+			!!this._reflector.getAllAndOverride<boolean>(
+				ALLOWS_UNVALIDATED_SIGN_IN_KEY,
+				[context.getHandler(), context.getClass()],
+			);
+
 		const request: any = context.switchToHttp().getRequest();
 
 		const token: string = this._extractTokenFromHeader(request);
 
 		if (!token) {
-			throw new UnauthorizedException();
+			throw new UnauthorizedException({
+				error: AuthEnum.AuthErrors.UNAUTHORIZED,
+				type: AuthEnum.AuthTypes.NO_TOKEN,
+				message: AuthEnum.AuthErrors.UNAUTHORIZED,
+			});
 		}
+
+		let payload: IDecodedTokenPayload;
 
 		try {
-			const payload: IAuthPayload =
-				await this._authorizationToken.getToken<IAuthPayload>(token);
-
-			request[AuthEnum.RequestProps.AUTH_PAYLOAD] = payload;
+			payload =
+				await this._authorizationToken.getToken<IDecodedTokenPayload>(token);
 		} catch {
-			throw new UnauthorizedException();
+			throw new UnauthorizedException({
+				error: AuthEnum.AuthErrors.UNAUTHORIZED,
+				type: AuthEnum.AuthTypes.PAYLOAD_ERROR,
+				message: AuthEnum.AuthErrors.UNAUTHORIZED,
+			});
 		}
+
+		const isManagerPayload: boolean =
+			(payload?.type ?? AuthEnum.PayloadType.USER) ===
+			AuthEnum.PayloadType.MANAGER;
+
+		if (isManagerRoute !== isManagerPayload) {
+			throw new UnauthorizedException({
+				error: AuthEnum.AuthErrors.UNAUTHORIZED,
+				type: AuthEnum.AuthTypes.WRONG_IDENTITY,
+				message: AuthEnum.AuthErrors.UNAUTHORIZED,
+			});
+		}
+
+		if (
+			isManagerPayload &&
+			!payload?.isSignInValidated &&
+			!allowsUnvalidatedSignIn
+		) {
+			throw new UnauthorizedException({
+				error: AuthEnum.AuthErrors.UNAUTHORIZED,
+				type: AuthEnum.AuthTypes.SIGN_IN_NOT_VALIDATED,
+				message: AuthEnum.AuthErrors.UNAUTHORIZED,
+			});
+		}
+
+		const allowsCustomer: boolean =
+			!!this._reflector.getAllAndOverride<boolean>(IS_ALLOW_CUSTOMER_KEY, [
+				context.getHandler(),
+				context.getClass(),
+			]);
+
+		if (payload?.userType === UsersEnum.Type.CUSTOMER && !allowsCustomer) {
+			throw new ForbiddenException({
+				code: 'CUSTOMER_NOT_ALLOWED',
+				message: 'This account cannot access this resource.',
+			});
+		}
+
+		request[AuthEnum.RequestProps.AUTH_PAYLOAD] = payload;
 
 		return true;
 	}

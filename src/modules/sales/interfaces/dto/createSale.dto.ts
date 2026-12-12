@@ -8,13 +8,29 @@ import {
 	IsNumber,
 	IsOptional,
 	IsString,
+	MaxLength,
 	ValidateNested,
 } from 'class-validator';
 
-import { CreateAddressDto } from '../../../../shared/dtos/CreateAddress.dto';
-import { CreatePhoneNumberDto } from '../../../../shared/dtos/CreatePhoneNumber.dto';
-import UsersEnum from '../../../users/interfaces/users.enum';
+import { CreateAddressDto } from '../../../../shared/common/address/CreateAddress.dto';
+import PersonEnum from '../../../../shared/common/person/person.enum';
+import { CreatePhoneNumberDto } from '../../../../shared/common/phone/CreatePhoneNumber.dto';
 import SalesEnum from '../sales.enum';
+
+export class SaleAmountNoteDto {
+	@IsNumber()
+	amount: number;
+
+	@IsString()
+	@IsOptional()
+	note: string | null;
+}
+
+export class SaleStoreProductDiscountDto {
+	@IsNumber()
+	@IsOptional()
+	distributedAmount: number | null;
+}
 
 export class SaleStoreProductDto {
 	@IsString()
@@ -29,16 +45,34 @@ export class SaleStoreProductDto {
 
 	@IsString()
 	@IsNotEmpty()
-	barCode: string;
+	barcode: string;
 
 	@IsString()
 	@IsOptional()
 	note: string | null;
+
+	@Type(() => SaleStoreProductDiscountDto)
+	@IsOptional()
+	discount: SaleStoreProductDiscountDto | null;
+
+	@IsBoolean()
+	isValid: boolean;
+
+	@IsBoolean()
+	isCompleted: boolean;
+
+	@IsString()
+	@IsOptional()
+	sku: string | null;
+
+	@IsString()
+	@IsNotEmpty()
+	productItemId: string;
 }
 
 export class SaleTotalsDiscountDto {
-	@IsNumber()
-	normal: number;
+	@Type(() => SaleAmountNoteDto)
+	distributed: SaleAmountNoteDto;
 }
 
 export class SalePaymentDto {
@@ -53,6 +87,10 @@ export class SalePaymentDto {
 
 	@IsOptional()
 	provider: any | null;
+
+	@IsOptional()
+	@IsString()
+	note: string | null;
 }
 
 export class SaleTotalsDto {
@@ -64,12 +102,38 @@ export class SaleTotalsDto {
 	discount: SaleTotalsDiscountDto | null;
 
 	@IsOptional()
-	@IsNumber()
-	taxAmount: number | null;
+	@Type(() => SaleAmountNoteDto)
+	tax: SaleAmountNoteDto | null;
 
 	@IsOptional()
+	@Type(() => SaleAmountNoteDto)
+	shipping: SaleAmountNoteDto | null;
+
 	@IsNumber()
-	shippingAmount: number | null;
+	totalFinalAmount: number;
+}
+
+export class SaleStoreTotalsDiscountDto {
+	@IsNumber()
+	@IsOptional()
+	distributedAmount: number | null;
+}
+
+export class SaleStoreTotalsDto {
+	@IsNumber()
+	subtotalAmount: number;
+
+	@Type(() => SaleStoreTotalsDiscountDto)
+	@IsOptional()
+	discount: SaleStoreTotalsDiscountDto | null;
+
+	@IsOptional()
+	@Type(() => SaleAmountNoteDto)
+	tax: SaleAmountNoteDto | null;
+
+	@IsOptional()
+	@Type(() => SaleAmountNoteDto)
+	shipping: SaleAmountNoteDto | null;
 
 	@IsNumber()
 	totalFinalAmount: number;
@@ -85,6 +149,11 @@ export class SaleHeaderShippingDto {
 	@Type(() => CreateAddressDto)
 	@IsOptional()
 	address: CreateAddressDto | null;
+
+	@IsString()
+	@IsOptional()
+	@MaxLength(300)
+	trackingNumber: string | null;
 }
 
 export class SaleHeaderDto {
@@ -106,8 +175,8 @@ export class SaleBuyerDto {
 	userId: string | null;
 
 	@IsString()
-	@IsNotEmpty()
-	email: string;
+	@IsOptional()
+	email: string | null;
 
 	@IsString()
 	@IsNotEmpty()
@@ -119,8 +188,8 @@ export class SaleBuyerDto {
 
 	@IsString()
 	@IsOptional()
-	@IsEnum(UsersEnum.Gender)
-	gender: UsersEnum.Gender | null;
+	@IsEnum(PersonEnum.Gender)
+	gender: PersonEnum.Gender | null;
 
 	@Type(() => CreatePhoneNumberDto)
 	@IsOptional()
@@ -129,16 +198,24 @@ export class SaleBuyerDto {
 	@Type(() => CreateAddressDto)
 	@IsOptional()
 	address: CreateAddressDto | null;
+
+	@IsString()
+	@IsOptional()
+	idNumber: string | null;
+
+	@IsString()
+	@IsOptional()
+	cpf: string | null;
+
+	@IsString()
+	@IsOptional()
+	cnpj: string | null;
 }
 
 export class SaleStoreDto {
 	@IsString()
 	@IsNotEmpty()
 	storeId: string;
-
-	@IsString()
-	@IsNotEmpty()
-	number: string;
 
 	@IsString()
 	@IsOptional()
@@ -149,26 +226,22 @@ export class SaleStoreDto {
 	@ValidateNested({ each: true })
 	products: SaleStoreProductDto[];
 
-	@Type(() => SaleTotalsDto)
-	totals: SaleTotalsDto;
+	@Type(() => SaleStoreTotalsDto)
+	totals: SaleStoreTotalsDto;
 }
 
 export default class CreateSaleDto {
 	@IsString()
-	@IsOptional()
-	description: string | null;
+	@IsNotEmpty()
+	createdByUserId: string;
 
 	@IsString()
 	@IsNotEmpty()
-	createdByUserId: string;
+	createdByEmployeeId: string;
 
 	@Type(() => SaleBuyerDto)
 	@IsOptional()
 	buyer: SaleBuyerDto | null;
-
-	@IsString()
-	@IsNotEmpty()
-	number: string;
 
 	@IsEnum(SalesEnum.Type)
 	type: SalesEnum.Type;
@@ -202,4 +275,31 @@ export default class CreateSaleDto {
 
 	@IsBoolean()
 	isCreateQuote: boolean;
+
+	@IsArray()
+	@Type(() => String)
+	tagsIds: string[];
+
+	@IsArray()
+	@IsOptional()
+	categoriesIds: string[];
+
+	@IsString()
+	@IsOptional()
+	deliveryAt: Date | null;
+
+	@IsString()
+	@IsOptional()
+	createdDate: Date | null;
+
+	@IsString()
+	@IsOptional()
+	numberManual: string | null;
+
+	@IsString()
+	@IsOptional()
+	noteToCustomer: string | null;
+
+	@IsBoolean()
+	isSendCustomerNotifications: boolean;
 }

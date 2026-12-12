@@ -1,0 +1,179 @@
+name: CI-legacy
+
+on:
+  workflow_call:
+
+  pull_request:
+    branches:
+      - develop
+      - main
+
+  push:
+    branches:
+      - develop
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --verbose
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: true
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t social-prices-api:${{ github.sha }} .
+
+      - name: Tag Docker image
+        run: |
+          docker tag \
+            social-prices-api:${{ github.sha }} \
+            ${{ vars.ECR_REPOSITORY_URI }}:${{ github.sha }}
+
+          if [ "${{ github.ref_name }}" = "develop" ]; then
+            docker tag \
+              social-prices-api:${{ github.sha }} \
+              ${{ vars.ECR_REPOSITORY_URI }}:develop
+          fi
+
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            docker tag \
+              social-prices-api:${{ github.sha }} \
+              ${{ vars.ECR_REPOSITORY_URI }}:latest
+          fi
+
+      - name: Push Docker image
+        run: |
+          docker push \
+            ${{ vars.ECR_REPOSITORY_URI }}:${{ github.sha }}
+
+          if [ "${{ github.ref_name }}" = "develop" ]; then
+            docker push \
+              ${{ vars.ECR_REPOSITORY_URI }}:develop
+          fi
+
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            docker push \
+              ${{ vars.ECR_REPOSITORY_URI }}:latest
+          fi
+
+  deploy-develop:
+    needs: docker
+    if: github.event_name == 'push' && github.ref_name == 'develop'
+    runs-on: ubuntu-latest
+    environment: development
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Download current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition ${{ secrets.ECS_TASK_DEFINITION }} \
+            --region ${{ secrets.AWS_REGION }} \
+            --query taskDefinition \
+            > task-definition.json
+
+      - name: Render new task definition
+        id: render-task-definition
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: social-prices-api
+          image: ${{ vars.ECR_REPOSITORY_URI }}:${{ github.sha }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render-task-definition.outputs.task-definition }}
+          service: ${{ secrets.ECS_SERVICE_NAME }}
+          cluster: ${{ vars.ECS_CLUSTER_NAME }}
+          wait-for-service-stability: true
+
+  # deploy-main:
+  #   needs: docker
+  #   if: github.event_name == 'push' && github.ref_name == 'main'
+  #   runs-on: ubuntu-latest
+  #   environment: production
+
+  # 	steps:
+  # 		- name: Checkout
+  # 			uses: actions/checkout@v6
+
+  # 		- name: Configure AWS credentials
+  # 			uses: aws-actions/configure-aws-credentials@v5
+  # 			with:
+  # 				role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+  # 				aws-region: ${{ secrets.AWS_REGION }}
+
+  # 		- name: Download current task definition
+  # 			run: |
+  # 				aws ecs describe-task-definition \
+  # 					--task-definition ${{ secrets.ECS_TASK_DEFINITION }} \
+  # 					--region ${{ secrets.AWS_REGION }} \
+  # 					--query taskDefinition \
+  # 					> task-definition.json
+
+  # 		- name: Render new task definition
+  # 			id: render-task-definition
+  # 			uses: aws-actions/amazon-ecs-render-task-definition@v1
+  # 			with:
+  # 				task-definition: task-definition.json
+  # 				container-name: social-prices-api
+  # 				image: ${{ vars.ECR_REPOSITORY_URI }}:${{ github.sha }}
+
+  #     - name: Deploy to ECS
+  #       uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+  #       with:
+  #         task-definition: ${{ steps.render-task-definition.outputs.task-definition }}
+  #         service: ${{ secrets.ECS_SERVICE_NAME }}
+  #         cluster: ${{ vars.ECS_CLUSTER_NAME }}
+  #         wait-for-service-stability: true

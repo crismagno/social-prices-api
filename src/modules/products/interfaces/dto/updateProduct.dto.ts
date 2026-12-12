@@ -1,4 +1,10 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+
+import { IDynamicField } from '../../../../shared/common/dynamic-field/dynamic-field.interface';
+import { IProductYearRange } from '../product.interface';
+import { IPricing } from '../../../../shared/common/pricing/pricing.interface';
+
+import { CreateProductDimensionsDto } from './createProduct.dto';
 
 export default class UpdateProductDto {
 	@IsString()
@@ -7,7 +13,11 @@ export default class UpdateProductDto {
 
 	@IsString()
 	@IsOptional()
-	barCode: string | null;
+	barcode: string | null;
+
+	@IsString()
+	@IsOptional()
+	sku: string | null;
 
 	@IsString()
 	@IsOptional()
@@ -33,7 +43,38 @@ export default class UpdateProductDto {
 	@IsOptional()
 	QRCode: string | null;
 
+	@IsString()
+	@IsOptional()
+	brand: string | null;
+
+	@IsString()
+	@IsOptional()
+	@MaxLength(200)
+	location: string | null;
+
 	deletedFilesUrl: string[];
 
 	categoriesIds: string[];
+
+	tagsIds: string[];
+
+	@IsOptional()
+	releaseDate: Date | null;
+
+	@IsOptional()
+	expirationDate: Date | null;
+
+	dimensions: CreateProductDimensionsDto | null;
+
+	// Checked when saved: see parseYearRange.
+	@IsOptional()
+	yearRange: IProductYearRange | string | null;
+
+	@IsOptional()
+	pricing: IPricing | string | null;
+
+	colors: string[] | null;
+
+	@IsOptional()
+	dynamicFields: IDynamicField[] | string | null;
 }
