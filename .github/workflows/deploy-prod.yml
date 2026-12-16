@@ -32,14 +32,15 @@ jobs:
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
 
   # STEP 3 - Deploy EC2
-  # deploy:
-  #   needs: docker
+  deploy:
+    needs: docker
 
-  #   uses: ./.github/workflows/deploy-ec2.yml
+    uses: ./.github/workflows/deploy-ec2.yml
 
-  #   with:
-  #     image_uri: ${{ needs.docker.outputs.image }}
-  #     environment: production
+    with:
+      image_uri: ${{ needs.docker.outputs.image }}
+      image_tag: ${{ github.sha }}
+      environment: production
 
-  #   secrets:
-  #     AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
