@@ -7,6 +7,10 @@ on:
         required: true
         type: string
 
+      image_tag:
+        required: true
+        type: string
+
       environment:
         required: true
         type: string
@@ -39,9 +43,10 @@ jobs:
         env:
           EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
           IMAGE_URI: ${{ inputs.image_uri }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
           printf -v REMOTE_COMMAND \
-            'sudo /opt/social-prices/deploy.sh %q' "$IMAGE_URI"
+            'sudo /opt/social-prices/deploy.sh %q' "$IMAGE_TAG"
 
           jq -n \
             --arg command "$REMOTE_COMMAND" \
@@ -90,7 +95,7 @@ jobs:
                 exit 0
                 ;;
 
-              Failed|TimedOut|Cancelled|Cancelling)
+              Failed|TimedOut|Cancelled|Cancelling|DeliveryTimedOut)
                 echo "Deployment failed!"
 
                 aws ssm get-command-invocation \
