@@ -1,0 +1,26 @@
+name: Rollback Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Commit SHA da versão para restaurar'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  rollback:
+    name: Rollback Production
+
+    uses: ./.github/workflows/deploy-ec2.yml
+
+    with:
+      image_tag: ${{ inputs.image_tag }}
+      environment: production
+
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}

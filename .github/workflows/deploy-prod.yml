@@ -38,7 +38,7 @@ jobs:
     uses: ./.github/workflows/deploy-ec2.yml
 
     with:
-      image_uri: ${{ needs.docker.outputs.image }}
+      # image_uri: ${{ needs.docker.outputs.image }}
       image_tag: ${{ github.sha }}
       environment: production
 
