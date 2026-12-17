@@ -3,9 +3,9 @@ name: Deploy EC2
 on:
   workflow_call:
     inputs:
-      image_uri:
-        required: true
-        type: string
+      # image_uri:
+      #   required: true
+      #   type: string
 
       image_tag:
         required: true
@@ -42,7 +42,7 @@ jobs:
         id: send-command
         env:
           EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
-          IMAGE_URI: ${{ inputs.image_uri }}
+          # IMAGE_URI: ${{ inputs.image_uri }}
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
           printf -v REMOTE_COMMAND \
