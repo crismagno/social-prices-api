@@ -46,10 +46,10 @@ describe('compressImage', () => {
 	});
 
 	it('keeps a PNG a PNG and a WebP a WebP', async () => {
-		const png: Buffer = await noisePicture(1800, 1800)
+		const png: Buffer = await noisePicture(600, 600)
 			.png({ compressionLevel: 0 })
 			.toBuffer();
-		const webp: Buffer = await noisePicture(1800, 1800)
+		const webp: Buffer = await noisePicture(600, 600)
 			.webp({ quality: 100 })
 			.toBuffer();
 
