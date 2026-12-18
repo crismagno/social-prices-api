@@ -5,6 +5,8 @@ import EmailTransportService from '../../infra/services/email-transport/email-tr
 import { AppsCoreModule } from '../apps/core/apps-core.module';
 import { CustomersModule } from '../customers/customers.module';
 import { DiscountsModule } from '../discounts/discounts.module';
+import { ShippingRulesModule } from '../shipping-rules/shipping-rules.module';
+import { TaxRulesModule } from '../tax-rules/tax-rules.module';
 import { PromoCodesModule } from '../promo-codes/promo-codes.module';
 import { EmployeesModule } from '../employees/employees.module';
 import { FeatureLimitsModule } from '../feature-limits/feature-limits.module';
@@ -52,6 +54,8 @@ import { StoreSitesStatusProvider } from './store-sites.status.provider';
 		CustomersModule,
 		PromoCodesModule,
 		DiscountsModule,
+		ShippingRulesModule,
+		TaxRulesModule,
 		EmployeesModule,
 		UsersModule,
 	],

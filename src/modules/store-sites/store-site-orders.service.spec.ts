@@ -69,6 +69,8 @@ const build = ({
 	checkout,
 	discountRules = [],
 	promoCodeRules = [],
+	shippingRules = [],
+	taxRules = [],
 }: any = {}) => {
 	const findSellables: jest.Mock = jest.fn().mockResolvedValue(sellables);
 
@@ -89,6 +91,8 @@ const build = ({
 		findSellables,
 		findDiscountRules: jest.fn().mockResolvedValue(discountRules),
 		findPromoCodeRules: jest.fn().mockResolvedValue(promoCodeRules),
+		findShippingRules: jest.fn().mockResolvedValue(shippingRules),
+		findTaxRules: jest.fn().mockResolvedValue(taxRules),
 	};
 
 	const salesService: any = {
@@ -746,6 +750,109 @@ describe('StoreSiteOrdersService', () => {
 				discount: { distributed: { amount: 22, note: 'Ten off, Summer' } },
 				totalFinalAmount: 108,
 			});
+		});
+	});
+
+	describe('shipping and tax', () => {
+		const charging = { isShippingCharged: true, isTaxCharged: true };
+
+		const shippingRule = (patch: any = {}): any => ({
+			_id: 's1',
+			name: 'Fortaleza',
+			valueType: 'AMOUNT',
+			value: 12,
+			chargeMode: 'PER_SALE',
+			freeFromAmount: null,
+			productIds: [],
+			storeIds: [],
+			channels: [],
+			region: {
+				stateCodes: [],
+				cities: ['Fortaleza'],
+				zipStart: null,
+				zipEnd: null,
+				street: null,
+			},
+			isActive: true,
+			updatedAt: '2026-01-01T00:00:00.000Z',
+			...patch,
+		});
+
+		const taxRule: any = {
+			_id: 't1',
+			name: 'ICMS',
+			valueType: 'PERCENTAGE',
+			value: 10,
+			chargeMode: 'PER_SALE',
+			productIds: [],
+			storeIds: [],
+			channels: [],
+			isActive: true,
+		};
+
+		it('charges neither on a site that has them switched off', async () => {
+			const { service, salesService } = build({
+				shippingRules: [shippingRule()],
+				taxRules: [taxRule],
+			});
+
+			await service.create('atelie', '1.1.1.1', order());
+
+			expect(sentSale(salesService).totals).toMatchObject({
+				shipping: null,
+				tax: null,
+				totalFinalAmount: 130,
+			});
+		});
+
+		it('adds the shipping and the tax of the rules to the sale and its store', async () => {
+			const { service, salesService } = build({
+				checkout: charging,
+				shippingRules: [shippingRule()],
+				taxRules: [taxRule],
+			});
+
+			// Whatever the browser says it costs is not read at all.
+			await service.create(
+				'atelie',
+				'1.1.1.1',
+				order({ shipping: 0, tax: 0, total: 1 } as any),
+			);
+
+			const sale: any = sentSale(salesService);
+
+			// 2 x 50 + 30 = 130; shipping 12; tax 10% of 130 = 13.
+			expect(sale.totals).toMatchObject({
+				subtotalAmount: 130,
+				shipping: { amount: 12, note: 'Fortaleza' },
+				tax: { amount: 13, note: 'ICMS' },
+				totalFinalAmount: 155,
+			});
+			expect(sale.stores[0].totals).toMatchObject({
+				shipping: { amount: 12, note: 'Fortaleza' },
+				tax: { amount: 13, note: 'ICMS' },
+				totalFinalAmount: 155,
+			});
+		});
+
+		it('refuses an address the store does not deliver to, and creates nothing', async () => {
+			const { service, salesService, customersService } = build({
+				checkout: charging,
+				shippingRules: [
+					shippingRule({
+						region: { ...shippingRule().region, cities: ['Sobral'] },
+					}),
+				],
+			});
+
+			const error: any = await service
+				.create('atelie', '1.1.1.1', order())
+				.catch((caught: unknown) => caught);
+
+			expect(error).toBeInstanceOf(BadRequestException);
+			expect(error.getResponse().code).toBe('SITE_ORDER_NOT_DELIVERABLE');
+			expect(salesService.createManual).not.toHaveBeenCalled();
+			expect(customersService.create).not.toHaveBeenCalled();
 		});
 	});
 });

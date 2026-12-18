@@ -22,6 +22,8 @@ import { ProductSchema } from '../../../modules/products/interfaces/product.sche
 import { SaleSchema } from '../../../modules/sales/interfaces/sale.schema';
 import { StoreSchema } from '../../../modules/stores/interfaces/store.schema';
 import { DiscountSchema } from '../../../modules/discounts/interfaces/discounts.schema';
+import { ShippingRuleSchema } from '../../../modules/shipping-rules/interfaces/shipping-rules.schema';
+import { TaxRuleSchema } from '../../../modules/tax-rules/interfaces/tax-rules.schema';
 import { PromoCodeSchema } from '../../../modules/promo-codes/interfaces/promo-codes.schema';
 import { TagSchema } from '../../../modules/tags/interfaces/tags.schema';
 import { NoteSchema } from '../../../modules/notes/interfaces/note.schema';
@@ -48,6 +50,8 @@ export const schemasName = {
 	tag: 'Tag',
 	promoCode: 'PromoCode',
 	discount: 'Discount',
+	shippingRule: 'ShippingRule',
+	taxRule: 'TaxRule',
 	employee: 'Employee',
 	fileUpload: 'FileUpload',
 	log: 'Log',
@@ -105,6 +109,12 @@ export const schemasModule = {
 	]),
 	discount: MongooseModule.forFeature([
 		{ name: schemasName.discount, schema: DiscountSchema },
+	]),
+	shippingRule: MongooseModule.forFeature([
+		{ name: schemasName.shippingRule, schema: ShippingRuleSchema },
+	]),
+	taxRule: MongooseModule.forFeature([
+		{ name: schemasName.taxRule, schema: TaxRuleSchema },
 	]),
 	promoCode: MongooseModule.forFeature([
 		{ name: schemasName.promoCode, schema: PromoCodeSchema },

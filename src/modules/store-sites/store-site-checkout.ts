@@ -101,5 +101,8 @@ export const siteCheckoutOf = (checkout: unknown): IStoreSiteCheckout => {
 			{} as IStoreSiteCheckout['fields'],
 		),
 		look: cartLookOf(source.look),
+		// Only on when switched on: a site saved before them charges neither.
+		isShippingCharged: source.isShippingCharged === true,
+		isTaxCharged: source.isTaxCharged === true,
 	};
 };
