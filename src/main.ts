@@ -1,11 +1,12 @@
 import * as compression from 'compression';
 
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-	const app = await NestFactory.create(AppModule, {
+	const app = await NestFactory.create<NestExpressApplication>(AppModule, {
 		cors: true,
 		// The Meta webhook signs the exact bytes of the body, so they are kept.
 		rawBody: true,
@@ -19,6 +20,10 @@ async function bootstrap() {
 	if (Number.isInteger(trustProxyHops) && trustProxyHops > 0) {
 		app.getHttpAdapter().getInstance().set('trust proxy', trustProxyHops);
 	}
+
+	// A site with many sections is saved in one request, well past the 100kb
+	// the parser allows by default. Set here so the raw body is still kept.
+	app.useBodyParser('json', { limit: '2mb' });
 
 	app.use(compression());
 

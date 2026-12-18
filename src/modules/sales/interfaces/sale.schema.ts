@@ -106,6 +106,9 @@ export class SaleTotals implements ISaleTotals {
 	@Prop({ type: SaleAmountNoteSchema, _id: false })
 	shipping: ISaleAmountNote | null;
 
+	@Prop({ type: SaleAmountNoteSchema, _id: false })
+	additionalCharges?: ISaleAmountNote | null;
+
 	@Prop({ required: true, type: Number })
 	totalFinalAmount: number;
 }
@@ -135,6 +138,9 @@ export class SaleStoreTotals implements ISaleStoreTotals {
 
 	@Prop({ type: SaleAmountNoteSchema, _id: false })
 	shipping: ISaleAmountNote | null;
+
+	@Prop({ type: SaleAmountNoteSchema, _id: false })
+	additionalCharges?: ISaleAmountNote | null;
 
 	@Prop({ required: true, type: Number })
 	totalFinalAmount: number;

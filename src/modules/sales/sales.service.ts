@@ -112,6 +112,8 @@ import CreateSaleDto, {
 	SaleStoreDto,
 	SaleStoreProductDto,
 } from './interfaces/dto/createSale.dto';
+import UpdateMultipleSalesPaymentStatusManualDto from './interfaces/dto/updateMultipleSalesPaymentStatusManual.dto';
+import UpdateMultipleSalesStatusManualDto from './interfaces/dto/updateMultipleSalesStatusManual.dto';
 import UpdateSaleDto from './interfaces/dto/updateSale.dto';
 import UpdateSaleCustomerManualDto from './interfaces/dto/updateSaleCustomerManual.dto';
 import UpdateSaleFilesDto from './interfaces/dto/updateSaleFiles.dto';
@@ -614,6 +616,9 @@ export class SalesService {
 						$sum: { $ifNull: ['$totals.discount.distributed.amount', 0] },
 					},
 					shipping: { $sum: { $ifNull: ['$totals.shipping.amount', 0] } },
+					additionalCharges: {
+						$sum: { $ifNull: ['$totals.additionalCharges.amount', 0] },
+					},
 					totalFinal: { $sum: { $ifNull: ['$totals.totalFinalAmount', 0] } },
 				},
 			},
@@ -633,6 +638,7 @@ export class SalesService {
 			tax: salesSummary?.tax ?? 0,
 			discount: salesSummary?.discount ?? 0,
 			shipping: salesSummary?.shipping ?? 0,
+			additionalCharges: salesSummary?.additionalCharges ?? 0,
 			totalFinal: salesSummary?.totalFinal ?? 0,
 			statusCounts,
 			typeCounts,
@@ -1564,6 +1570,72 @@ export class SalesService {
 					employee,
 				);
 			}
+		} catch (error: any) {
+			this._logger.error(error);
+
+			throw new BadRequestException(error);
+		}
+	}
+
+	/**
+	 * Moves the selected sales to one status. Each sale goes through the single
+	 * update, so completing, approving a site order and notifying behave the
+	 * same as changing them one by one.
+	 */
+	public async updateMultipleSalesStatusManual(
+		updateMultipleSalesStatusManualDto: UpdateMultipleSalesStatusManualDto,
+		userId: string,
+		employeeId?: string,
+	): Promise<void> {
+		const { saleIds, newStatus } = updateMultipleSalesStatusManualDto;
+
+		// Sales already in the status are left alone, so nothing is notified twice.
+		const salesToUpdate: Pick<ISale, '_id'>[] = await this._saleModel
+			.find(
+				{
+					_id: { $in: arrayStringToObjectId(saleIds) },
+					status: { $ne: newStatus },
+				},
+				{ _id: 1 },
+			)
+			.lean();
+
+		for (const saleToUpdate of salesToUpdate) {
+			await this.updateStatusManual(
+				{ saleId: saleToUpdate._id.toString(), newStatus },
+				userId,
+				employeeId,
+			);
+		}
+	}
+
+	/**
+	 * Moves the selected sales, and each of their payments, to one payment
+	 * status. The amounts paid are left as they are.
+	 */
+	public async updateMultipleSalesPaymentStatusManual(
+		updateMultipleSalesPaymentStatusManualDto: UpdateMultipleSalesPaymentStatusManualDto,
+		userId: string,
+		employeeId?: string,
+	): Promise<void> {
+		try {
+			const { saleIds, newPaymentStatus } =
+				updateMultipleSalesPaymentStatusManualDto;
+
+			await this._saleModel.updateMany(
+				{ _id: { $in: arrayStringToObjectId(saleIds) } },
+				{
+					$set: {
+						paymentStatus: newPaymentStatus,
+						'payments.$[].status': newPaymentStatus,
+						updatedAt: new Date(),
+						updatedByUserId: new mongoose.Types.ObjectId(userId),
+						updatedByEmployeeId: employeeId
+							? new mongoose.Types.ObjectId(employeeId)
+							: null,
+					},
+				},
+			);
 		} catch (error: any) {
 			this._logger.error(error);
 
@@ -4458,6 +4530,9 @@ export class SalesService {
 			cnpj: 'CNPJ',
 			categories: 'Categories',
 			trackingNumber: 'Tracking Number',
+			// Export only, after the columns the upload template reads.
+			additionalCharges: 'Additional Charges',
+			additionalChargesNote: 'Additional Charges Note',
 		};
 
 		const sheetColumns: any[] = [];
@@ -4623,10 +4698,21 @@ export class SalesService {
 					.filter(Boolean)
 					.join(', '),
 				trackingNumber: sale.header.shipping?.trackingNumber ?? '',
+				additionalCharges: (sale.totals.additionalCharges?.amount ?? 0).toFixed(
+					2,
+				),
+				additionalChargesNote: sale.totals.additionalCharges?.note ?? '',
 			});
 		}
 
 		worksheet.addRow({
+			additionalCharges: reduce(
+				sales,
+				(acc: number, sale: ISale) => {
+					return acc + (sale.totals.additionalCharges?.amount ?? 0);
+				},
+				0,
+			).toFixed(2),
 			subtotal: reduce(
 				sales,
 				(acc: number, sale: ISale) => {

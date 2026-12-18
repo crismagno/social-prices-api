@@ -28,6 +28,8 @@ import { AuthPayload } from '../auth/decorators/current-user.decorator';
 import { IAuthPayload } from '../auth/interfaces/auth.types';
 import CompleteMultipleSalesManualDto from './interfaces/dto/completeMultipleSalesManual.dto';
 import CreateSaleDto from './interfaces/dto/createSale.dto';
+import UpdateMultipleSalesPaymentStatusManualDto from './interfaces/dto/updateMultipleSalesPaymentStatusManual.dto';
+import UpdateMultipleSalesStatusManualDto from './interfaces/dto/updateMultipleSalesStatusManual.dto';
 import UpdateSaleDto from './interfaces/dto/updateSale.dto';
 import UpdateSaleCustomerManualDto from './interfaces/dto/updateSaleCustomerManual.dto';
 import UpdateSaleFilesDto from './interfaces/dto/updateSaleFiles.dto';
@@ -152,6 +154,34 @@ export class SalesController {
 	): Promise<void> {
 		await this._salesService.completeMultipleSalesManual(
 			completeMultipleSalesManualDto,
+			authPayload._id,
+			authPayload.employeeId,
+		);
+	}
+
+	@Put('/updateMultipleSalesStatusManual')
+	@UsePipes(ValidationPipe)
+	public async updateMultipleSalesStatusManual(
+		@AuthPayload() authPayload: IAuthPayload,
+		@Body()
+		updateMultipleSalesStatusManualDto: UpdateMultipleSalesStatusManualDto,
+	): Promise<void> {
+		await this._salesService.updateMultipleSalesStatusManual(
+			updateMultipleSalesStatusManualDto,
+			authPayload._id,
+			authPayload.employeeId,
+		);
+	}
+
+	@Put('/updateMultipleSalesPaymentStatusManual')
+	@UsePipes(ValidationPipe)
+	public async updateMultipleSalesPaymentStatusManual(
+		@AuthPayload() authPayload: IAuthPayload,
+		@Body()
+		updateMultipleSalesPaymentStatusManualDto: UpdateMultipleSalesPaymentStatusManualDto,
+	): Promise<void> {
+		await this._salesService.updateMultipleSalesPaymentStatusManual(
+			updateMultipleSalesPaymentStatusManualDto,
 			authPayload._id,
 			authPayload.employeeId,
 		);

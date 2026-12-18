@@ -486,6 +486,13 @@
 				<span class="num">{{totals.tax}}</span>
 			</div>
 
+			{{#if totals.additionalCharges}}
+			<div class="line">
+				<span class="muted">Additional charges{{#if totals.additionalChargesNote}} ({{totals.additionalChargesNote}}){{/if}}</span>
+				<span class="num">{{totals.additionalCharges}}</span>
+			</div>
+			{{/if}}
+
 			<div class="line line-strong">
 				<span>Total</span>
 				<span class="num">{{totals.total}}</span>

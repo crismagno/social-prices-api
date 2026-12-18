@@ -109,6 +109,10 @@ export class SaleTotalsDto {
 	@Type(() => SaleAmountNoteDto)
 	shipping: SaleAmountNoteDto | null;
 
+	@IsOptional()
+	@Type(() => SaleAmountNoteDto)
+	additionalCharges?: SaleAmountNoteDto | null;
+
 	@IsNumber()
 	totalFinalAmount: number;
 }
@@ -134,6 +138,10 @@ export class SaleStoreTotalsDto {
 	@IsOptional()
 	@Type(() => SaleAmountNoteDto)
 	shipping: SaleAmountNoteDto | null;
+
+	@IsOptional()
+	@Type(() => SaleAmountNoteDto)
+	additionalCharges?: SaleAmountNoteDto | null;
 
 	@IsNumber()
 	totalFinalAmount: number;

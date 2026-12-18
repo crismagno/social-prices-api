@@ -170,7 +170,9 @@ describe('siteBlocksOf', () => {
 	});
 
 	it('gives an answer kind to questions only', () => {
-		const [kept] = siteBlocksOf([block({ items: [{ title: 'a', answer: 'IMAGE' }] })]);
+		const [kept] = siteBlocksOf([
+			block({ items: [{ title: 'a', answer: 'IMAGE' }] }),
+		]);
 
 		expect(kept.items[0].answer).toBeNull();
 	});
@@ -184,8 +186,9 @@ describe('siteBlocksOf', () => {
 
 		expect(
 			siteBlocksOf(
-				Array.from({ length: 70 }, (_, index: number) =>
-					block({ key: `b${index}` }),
+				Array.from(
+					{ length: StoreSitesEnum.MAX_BLOCKS + 10 },
+					(_, index: number) => block({ key: `b${index}` }),
 				),
 			),
 		).toHaveLength(StoreSitesEnum.MAX_BLOCKS);
@@ -772,10 +775,12 @@ describe('sections of the page builder', () => {
 		});
 	});
 
-	it('allows up to 60 sections', () => {
+	it('allows up to the limit of sections', () => {
 		expect(
-			siteBlocksOf(Array.from({ length: 70 }, () => section())),
-		).toHaveLength(60);
+			siteBlocksOf(
+				Array.from({ length: StoreSitesEnum.MAX_BLOCKS + 10 }, () => section()),
+			),
+		).toHaveLength(StoreSitesEnum.MAX_BLOCKS);
 	});
 
 	it('drops buttons that go nowhere safe on the public site', () => {
