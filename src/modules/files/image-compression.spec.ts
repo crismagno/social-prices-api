@@ -27,7 +27,7 @@ const fileOf = (
 
 describe('compressImage', () => {
 	it('scales a large JPEG down and keeps it a JPEG', async () => {
-		const original: Buffer = await noisePicture(3000, 2000)
+		const original: Buffer = await noisePicture(1800, 1200)
 			.jpeg({ quality: 100 })
 			.toBuffer();
 

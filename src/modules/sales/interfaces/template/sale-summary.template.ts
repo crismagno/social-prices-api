@@ -85,6 +85,9 @@ export interface ISaleSummaryTotalsTemplate {
 	totalAfterDiscount: string;
 	shipping: string;
 	tax: string;
+	/** Only set when the sale has additional charges, so the PDF can skip it. */
+	additionalCharges?: string;
+	additionalChargesNote?: string;
 	total: string;
 }
 
@@ -215,6 +218,11 @@ export const getSaleSummaryTemplate = (sale: ISale): ISaleSummaryTemplate => {
 			shipping: formatToMoneyDecimal(sale.totals.shipping.amount ?? 0),
 			subtotal: formatToMoneyDecimal(sale.totals.subtotalAmount ?? 0),
 			tax: formatToMoneyDecimal(sale.totals.tax.amount ?? 0),
+			additionalCharges: sale.totals.additionalCharges?.amount
+				? formatToMoneyDecimal(sale.totals.additionalCharges.amount)
+				: undefined,
+			additionalChargesNote:
+				sale.totals.additionalCharges?.note ?? undefined,
 			total: formatToMoneyDecimal(sale.totals.totalFinalAmount ?? 0),
 			totalAfterDiscount: formatToMoneyDecimal(totalAfterDiscount),
 		},

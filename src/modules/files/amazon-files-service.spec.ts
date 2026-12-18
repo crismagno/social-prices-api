@@ -16,8 +16,17 @@ const file: any = {
 };
 
 describe('AmazonFilesService', () => {
+	const env = { ...process.env };
+
+	afterEach(() => {
+		process.env = { ...env };
+	});
+
 	beforeEach(() => {
 		jest.clearAllMocks();
+
+		process.env.APP_ENV = 'development';
+		process.env.AWS_S3_REGION = 'us-east-1';
 
 		upload.mockImplementation((params: any) => ({
 			promise: async () => ({ Key: params.Key, Bucket: params.Bucket }),
@@ -39,6 +48,19 @@ describe('AmazonFilesService', () => {
 		expect(params.Key).toBe(stored.Key);
 		expect(params.Key).toMatch(/^foto-.+\.png$/);
 		expect(params.ACL).toBe('public-read');
+	});
+
+	it('uses the bucket of its environment', async () => {
+		process.env.APP_ENV = 'production';
+
+		const service = new AmazonFilesService();
+
+		await service.uploadFile(file);
+
+		expect(upload.mock.calls[0][0].Bucket).toBe('social-prices-production');
+		expect(service.filesFolderPath).toBe(
+			'https://social-prices-production.s3.us-east-1.amazonaws.com/',
+		);
 	});
 
 	it('with a folder, keeps the file inside it and private, and names it without the folder', async () => {

@@ -29,6 +29,8 @@ ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 ENV NODE_ENV=production
 
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/templates ./templates
+COPY --from=builder /app/assets ./assets
 COPY --from=builder /app/package*.json ./
 
 RUN npm ci --omit=dev

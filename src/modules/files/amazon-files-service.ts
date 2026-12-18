@@ -4,6 +4,10 @@ import { PromiseResult } from 'aws-sdk/lib/request';
 // file: aws-s3 > src > app.service.ts
 import { Injectable, Logger } from '@nestjs/common';
 
+import {
+	getFilesBucketName,
+	getFilesBucketUrl,
+} from '../../shared/utils/files/files-bucket';
 import { newFileOriginalname } from '../../shared/utils/global/global';
 import { storedNameOf } from './files-keys';
 import { IFilesServiceFactory } from './interfaces/files-service-factory.interface';
@@ -13,7 +17,7 @@ import FilesEnum from './interfaces/files.enum';
 export class AmazonFilesService implements IFilesServiceFactory {
 	//#region Private properties
 
-	private readonly _awsS3Bucket: string = process.env.AWS_S3_BUCKET;
+	private readonly _awsS3Bucket: string = getFilesBucketName();
 	private readonly _folder: string;
 	private readonly _isPublic: boolean;
 	private readonly _awsS3: AWS.S3;
@@ -23,8 +27,7 @@ export class AmazonFilesService implements IFilesServiceFactory {
 
 	//#region Public  properties
 
-	public readonly filesFolderPath: string =
-		process.env.BUCKET_SOCIAL_PRICES_AWS_S3;
+	public readonly filesFolderPath: string = getFilesBucketUrl();
 
 	//#endregion
 

@@ -59,6 +59,8 @@ export interface ISaleTotals {
 	discount: ISaleTotalsDiscount | null;
 	tax: ISaleAmountNote | null;
 	shipping: ISaleAmountNote | null;
+	// Any extra amount charged on top of the sale (fees, packaging, ...).
+	additionalCharges?: ISaleAmountNote | null;
 	totalFinalAmount: number;
 }
 
@@ -81,6 +83,8 @@ export interface ISaleStoreTotals {
 	discount: ISaleStoreTotalsDiscount | null;
 	tax: ISaleAmountNote | null;
 	shipping: ISaleAmountNote | null;
+	// Any extra amount charged on top of the sale (fees, packaging, ...).
+	additionalCharges?: ISaleAmountNote | null;
 	totalFinalAmount: number;
 }
 
