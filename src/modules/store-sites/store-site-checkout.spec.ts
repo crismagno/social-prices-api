@@ -113,6 +113,16 @@ describe('cartLookOf', () => {
 		expect(look.isTagsShown).toBe(true);
 	});
 
+	it('charges shipping and tax only when switched on', () => {
+		expect(siteCheckoutOf(undefined)).toMatchObject({
+			isShippingCharged: false,
+			isTaxCharged: false,
+		});
+		expect(
+			siteCheckoutOf({ isShippingCharged: true, isTaxCharged: 'yes' }),
+		).toMatchObject({ isShippingCharged: true, isTaxCharged: false });
+	});
+
 	it('is part of the checkout', () => {
 		expect(
 			siteCheckoutOf({ look: { isBrandShown: false } }).look.isBrandShown,

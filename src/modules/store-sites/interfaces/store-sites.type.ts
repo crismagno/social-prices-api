@@ -1,3 +1,8 @@
+import {
+	IChargeAddress,
+	IShippingRule,
+	ITaxRule,
+} from '../../../shared/common/charge-rules/charge-rules.type';
 import { IPriceRule } from '../../../shared/common/price-rules/price-rules.type';
 import { IProductYearRange } from '../../products/interfaces/product.interface';
 import { IProductItem } from '../../product-items/interfaces/product-item.interface';
@@ -91,6 +96,15 @@ export interface IPublicStoreSite {
 	 * them again. A promo code is never here: it is given for its code only.
 	 */
 	discounts: IPublicSiteDiscount[];
+	/** The shipping rules the cart applies; empty when the site charges none. */
+	shippingRules: IShippingRule[];
+	/** The tax rules the cart applies; empty when the site charges none. */
+	taxRules: ITaxRule[];
+	/**
+	 * Where the store is, for the tax of an order that is picked up. Null when
+	 * the site charges no tax, or the store has no address.
+	 */
+	storeAddress: IChargeAddress | null;
 }
 
 /** A site that may be shown, with who owns it and which store it sells for. */

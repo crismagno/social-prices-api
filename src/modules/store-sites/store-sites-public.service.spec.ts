@@ -61,6 +61,8 @@ const build = ({
 	items = [item(P1), item(P2), item(P3)],
 	promoCodes = [],
 	discounts = [],
+	shippingRules = [],
+	taxRules = [],
 }: any = {}) => {
 	const published: any =
 		site === null
@@ -104,6 +106,10 @@ const build = ({
 			),
 		} as any,
 		{ findActiveForSiteByUser: jest.fn().mockResolvedValue(discounts) } as any,
+		{
+			findActiveForSiteByUser: jest.fn().mockResolvedValue(shippingRules),
+		} as any,
+		{ findActiveForSiteByUser: jest.fn().mockResolvedValue(taxRules) } as any,
 	);
 };
 
@@ -676,6 +682,79 @@ describe('StoreSitesPublicService', () => {
 					}).findPromoCodeRuleByCodeOrFail('atelie', '  '),
 				).rejects.toBeInstanceOf(NotFoundException);
 			});
+		});
+	});
+
+	describe('shipping and tax rules', () => {
+		const storedShipping = (patch: any = {}): any => ({
+			_id: new Types.ObjectId(),
+			name: 'Fortaleza',
+			valueType: 'AMOUNT',
+			value: 12,
+			chargeMode: 'PER_SALE',
+			freeFromAmount: null,
+			productIds: [],
+			storeIds: [],
+			channels: [],
+			region: { stateCodes: ['CE'], cities: [] },
+			isActive: true,
+			updatedAt: new Date(),
+			...patch,
+		});
+
+		const storedTax = (patch: any = {}): any => ({
+			_id: new Types.ObjectId(),
+			name: 'ICMS',
+			valueType: 'PERCENTAGE',
+			value: 5,
+			chargeMode: 'PER_SALE',
+			productIds: [],
+			storeIds: [],
+			channels: [],
+			isActive: true,
+			...patch,
+		});
+
+		it('gives none to a site that charges neither', async () => {
+			const site = await build({
+				shippingRules: [storedShipping()],
+				taxRules: [storedTax()],
+			}).findBySlugOrFail('atelie');
+
+			expect(site.shippingRules).toEqual([]);
+			expect(site.taxRules).toEqual([]);
+		});
+
+		it('gives the ones of the store of a site that charges them', async () => {
+			const site = await build({
+				site: { checkout: { isShippingCharged: true, isTaxCharged: true } },
+				shippingRules: [
+					storedShipping(),
+					storedShipping({
+						name: 'Other store',
+						storeIds: [new Types.ObjectId()],
+					}),
+				],
+				taxRules: [
+					storedTax(),
+					storedTax({ name: 'Other store', storeIds: [new Types.ObjectId()] }),
+				],
+			}).findBySlugOrFail('atelie');
+
+			expect(site.shippingRules.map((rule) => rule.name)).toEqual([
+				'Fortaleza',
+			]);
+			expect(site.shippingRules[0].region).toEqual({
+				countryCodes: [],
+				stateCodes: ['CE'],
+				cities: [],
+				zipStart: null,
+				zipEnd: null,
+				street: null,
+			});
+			expect(site.taxRules.map((rule) => rule.name)).toEqual(['ICMS']);
+			// The store of these tests has no address.
+			expect(site.storeAddress).toBeNull();
 		});
 	});
 });

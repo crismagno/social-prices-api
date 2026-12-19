@@ -12,6 +12,7 @@ import { ICustomer } from '../customers/interfaces/customer.interface';
 import { EmployeesService } from '../employees/employees.service';
 import { IEmployee } from '../employees/interfaces/employee.interface';
 import { normalizePromoCode } from '../../shared/common/price-rules/price-rules-calculator';
+import { IChargeLine } from '../../shared/common/charge-rules/charge-rules.type';
 import { IPriceRule } from '../../shared/common/price-rules/price-rules.type';
 import {
 	calculateSaleDiscounts,
@@ -37,6 +38,10 @@ import { IStoreSiteCheckout } from './interfaces/store-site.interface';
 import StoreSitesEnum from './interfaces/store-sites.enum';
 import { SiteOrderRateLimiter } from './site-order-rate-limiter';
 import { siteCheckoutOf } from './store-site-checkout';
+import {
+	ISiteOrderCharges,
+	siteOrderChargesOf,
+} from './store-site-order-charges';
 import { StoreSitesPublicService } from './store-sites-public.service';
 
 const DEFAULT_COUNTRY = { code: 'BR', name: 'Brasil' };
@@ -137,6 +142,24 @@ export class StoreSiteOrdersService {
 			});
 		}
 
+		// Before anything is created: an order the store cannot deliver is
+		// refused, and the visitor is told why.
+		const charges: ISiteOrderCharges = siteOrderChargesOf({
+			checkout: siteCheckoutOf(site.checkout),
+			shippingRules:
+				await this._storeSitesPublicService.findShippingRules(site),
+			taxRules: await this._storeSitesPublicService.findTaxRules(site),
+			lines: this._toChargeLines(
+				lines,
+				discountRules,
+				promoCodeRules,
+				createSiteOrderDto.promoCode,
+				String(store._id),
+			),
+			address: contact.address,
+			storeAddress: store.addresses?.[0] ?? null,
+		});
+
 		const ownerUserId: string = String(owner._id);
 
 		try {
@@ -157,6 +180,7 @@ export class StoreSiteOrdersService {
 					lines,
 					discountRules,
 					promoCodeRules,
+					charges,
 					store,
 					ownerUserId,
 					adminEmployeeId: String(admin._id),
@@ -378,6 +402,7 @@ export class StoreSiteOrdersService {
 		lines,
 		discountRules,
 		promoCodeRules,
+		charges,
 		store,
 		ownerUserId,
 		adminEmployeeId,
@@ -388,6 +413,7 @@ export class StoreSiteOrdersService {
 		lines: IOrderLine[];
 		discountRules: IPriceRule[];
 		promoCodeRules: IPriceRule[];
+		charges: ISiteOrderCharges;
 		store: IStore;
 		ownerUserId: string;
 		adminEmployeeId: string;
@@ -449,10 +475,16 @@ export class StoreSiteOrdersService {
 						},
 				  }
 				: null,
-			tax: null,
-			shipping: null,
+			tax: charges.tax,
+			shipping: charges.shipping,
 			totalFinalAmount:
-				Math.round((subtotalAmount - discountAmount) * 100) / 100,
+				Math.round(
+					(subtotalAmount -
+						discountAmount +
+						(charges.shipping?.amount ?? 0) +
+						(charges.tax?.amount ?? 0)) *
+						100,
+				) / 100,
 		};
 
 		return {
@@ -507,6 +539,36 @@ export class StoreSiteOrdersService {
 				},
 			],
 		} as CreateSaleDto;
+	}
+
+	/** The lines of the order as the shipping and the tax read them. */
+	private _toChargeLines(
+		lines: IOrderLine[],
+		discountRules: IPriceRule[],
+		promoCodeRules: IPriceRule[],
+		typedCode: string | null | undefined,
+		storeId: string,
+	): IChargeLine[] {
+		const discounts: ISaleDiscountsResult = calculateSaleDiscounts({
+			discounts: discountRules,
+			promoCodes: promoCodeRules,
+			lines: lines.map(({ sellable, quantity }: IOrderLine) => ({
+				productId: String(sellable.product._id),
+				price: sellable.item.price,
+				quantity,
+			})),
+			typedCode,
+		});
+
+		return lines.map(
+			({ sellable, quantity }: IOrderLine, index: number): IChargeLine => ({
+				productId: String(sellable.product._id),
+				storeId,
+				price: sellable.item.price,
+				quantity,
+				discount: discounts.lines[index].amount,
+			}),
+		);
 	}
 
 	private _toAddress(
