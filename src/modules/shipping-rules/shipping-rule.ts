@@ -13,12 +13,15 @@ export const toShippingRule = (rule: IShippingRuleEntity): IShippingRule => ({
 	storeIds: (rule.storeIds ?? []).map(String),
 	channels: rule.channels ?? [],
 	region: {
+		countryCodes: rule.region?.countryCodes ?? [],
 		stateCodes: rule.region?.stateCodes ?? [],
 		cities: rule.region?.cities ?? [],
 		zipStart: rule.region?.zipStart ?? null,
 		zipEnd: rule.region?.zipEnd ?? null,
 		street: rule.region?.street ?? null,
 	},
+	startAt: rule.startAt ?? null,
+	expireAt: rule.expireAt ?? null,
 	isActive: rule.isActive,
 	updatedAt: rule.updatedAt,
 });

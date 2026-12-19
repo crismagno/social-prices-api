@@ -157,6 +157,7 @@ export class StoreSiteOrdersService {
 				String(store._id),
 			),
 			address: contact.address,
+			storeAddress: store.addresses?.[0] ?? null,
 		});
 
 		const ownerUserId: string = String(owner._id);

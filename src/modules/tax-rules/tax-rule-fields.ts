@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 
+import { chargeRegionOf } from '../../shared/common/charge-rules/charge-region-fields';
 import ChargeRulesEnum from '../../shared/common/charge-rules/charge-rules.enum';
 import CreateTaxRuleDto from './interfaces/dto/createTaxRule.dto';
 import { ITaxRuleEntity } from './interfaces/tax-rules.interface';
@@ -13,6 +14,10 @@ export type TTaxRuleFields = Pick<
 	| 'value'
 	| 'chargeMode'
 	| 'channels'
+	| 'region'
+	| 'exemptFromAmount'
+	| 'startAt'
+	| 'expireAt'
 	| 'isActive'
 > & { productIds: string[]; storeIds: string[] };
 
@@ -36,6 +41,21 @@ export const taxRuleFieldsOf = (dto: CreateTaxRuleDto): TTaxRuleFields => {
 		throw new BadRequestException('A percentage goes up to 100.');
 	}
 
+	if (
+		dto.exemptFromAmount !== null &&
+		dto.exemptFromAmount !== undefined &&
+		!(dto.exemptFromAmount >= 0)
+	) {
+		throw new BadRequestException('The exemption amount cannot be negative.');
+	}
+
+	const startAt: Date | null = dto.startAt ? new Date(dto.startAt) : null;
+	const expireAt: Date | null = dto.expireAt ? new Date(dto.expireAt) : null;
+
+	if (startAt && expireAt && startAt.getTime() > expireAt.getTime()) {
+		throw new BadRequestException('The rule must start before it expires.');
+	}
+
 	return {
 		name: dto.name.trim(),
 		description: dto.description?.trim() || null,
@@ -49,6 +69,12 @@ export const taxRuleFieldsOf = (dto: CreateTaxRuleDto): TTaxRuleFields => {
 		productIds: unique((dto.productIds ?? []).map(String)),
 		storeIds: unique((dto.storeIds ?? []).map(String)),
 		channels: unique(dto.channels),
+		// A tax has no street: whatever is sent as one is dropped.
+		region: chargeRegionOf({ ...dto.region, street: null }),
+		startAt,
+		expireAt,
+		// An exemption already charges nothing.
+		exemptFromAmount: isExempt ? null : dto.exemptFromAmount ?? null,
 		isActive: !!dto.isActive,
 	};
 };

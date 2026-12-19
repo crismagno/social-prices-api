@@ -44,12 +44,15 @@ describe('shippingRuleFieldsOf', () => {
 			storeIds: [],
 			channels: [],
 			region: {
+				countryCodes: [],
 				stateCodes: [],
 				cities: [],
 				zipStart: null,
 				zipEnd: null,
 				street: null,
 			},
+			startAt: null,
+			expireAt: null,
 			isActive: true,
 		});
 	});
@@ -123,6 +126,7 @@ describe('shippingRuleFieldsOf', () => {
 				}),
 			).region,
 		).toEqual({
+			countryCodes: [],
 			stateCodes: ['SP'],
 			cities: ['Campinas', 'Valinhos'],
 			zipStart: null,
@@ -143,5 +147,26 @@ describe('shippingRuleFieldsOf', () => {
 		expect(fields.productIds).toEqual(['p1']);
 		expect(fields.storeIds).toEqual(['s1']);
 		expect(fields.channels).toEqual([Channel.SITE]);
+	});
+
+	it('stores its dates and refuses one that expires before it starts', () => {
+		const fields = shippingRuleFieldsOf(
+			dto({
+				startAt: '2026-01-01T00:00:00.000Z',
+				expireAt: '2026-12-31T23:59:59.000Z',
+			}),
+		);
+
+		expect(fields.startAt).toEqual(new Date('2026-01-01T00:00:00.000Z'));
+		expect(fields.expireAt).toEqual(new Date('2026-12-31T23:59:59.000Z'));
+
+		expect(() =>
+			shippingRuleFieldsOf(
+				dto({
+					startAt: '2026-02-01T00:00:00.000Z',
+					expireAt: '2026-01-01T00:00:00.000Z',
+				}),
+			),
+		).toThrow(BadRequestException);
 	});
 });

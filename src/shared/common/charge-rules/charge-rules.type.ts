@@ -11,8 +11,9 @@ export interface IChargeLine {
 	discount: number;
 }
 
-/** Where a sale is delivered, as far as a shipping rule cares. */
+/** An address, as far as a rule of shipping or of tax cares. */
 export interface IChargeAddress {
+	countryCode?: string | null;
 	stateCode: string | null;
 	city: string | null;
 	zip: string | null;
@@ -20,8 +21,10 @@ export interface IChargeAddress {
 	street: string | null;
 }
 
-/** Where a shipping rule is valid. Whatever is empty fits anywhere. */
-export interface IShippingRegion {
+/** Where a rule is valid. Whatever is empty fits anywhere. */
+export interface IChargeRegion {
+	/** Missing in a rule saved before countries: any country. */
+	countryCodes?: string[];
 	stateCodes: string[];
 	cities: string[];
 	/** A range of zip codes, both ends in it. Both or neither. */
@@ -29,6 +32,8 @@ export interface IShippingRegion {
 	zipEnd: string | null;
 	street: string | null;
 }
+
+export type IShippingRegion = IChargeRegion;
 
 /** A shipping rule as the calculator reads it, with nothing about its owner. */
 export interface IShippingRule {
@@ -47,6 +52,10 @@ export interface IShippingRule {
 	/** Empty when it is for every channel. */
 	channels: ChargeRulesEnum.Channel[];
 	region: IShippingRegion;
+	/** From when it is used; empty, since always. */
+	startAt?: string | Date | null;
+	/** Until when it is used, that moment in it; empty, forever. */
+	expireAt?: string | Date | null;
 	isActive: boolean;
 	updatedAt: string | Date;
 }
@@ -70,6 +79,17 @@ export interface ITaxRule {
 	productIds: string[];
 	storeIds: string[];
 	channels: ChargeRulesEnum.Channel[];
+	/**
+	 * Where it is charged: where the sale is delivered, or the store when it is
+	 * picked up. Missing in a rule saved before regions: anywhere.
+	 */
+	region?: IChargeRegion | null;
+	/** Its products pay none of it once their value reaches it; empty, never. */
+	exemptFromAmount?: number | null;
+	/** From when it is charged; empty, since always. */
+	startAt?: string | Date | null;
+	/** Until when it is charged, that moment in it; empty, forever. */
+	expireAt?: string | Date | null;
 	isActive: boolean;
 }
 

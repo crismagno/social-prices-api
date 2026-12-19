@@ -3,6 +3,7 @@ import {
 	ArrayMaxSize,
 	IsArray,
 	IsBoolean,
+	IsDateString,
 	IsEnum,
 	IsMongoId,
 	IsNotEmpty,
@@ -17,6 +18,13 @@ import {
 import ChargeRulesEnum from '../../../../shared/common/charge-rules/charge-rules.enum';
 
 export class ShippingRegionDto {
+	@IsOptional()
+	@IsArray()
+	@ArrayMaxSize(ChargeRulesEnum.MAX_REGION_ITEMS)
+	@IsString({ each: true })
+	@MaxLength(10, { each: true })
+	countryCodes?: string[];
+
 	@IsArray()
 	@ArrayMaxSize(ChargeRulesEnum.MAX_REGION_ITEMS)
 	@IsString({ each: true })
@@ -86,6 +94,16 @@ export default class CreateShippingRuleDto {
 	@ValidateNested()
 	@Type(() => ShippingRegionDto)
 	region: ShippingRegionDto;
+
+	// Empty, the rule is used since always.
+	@IsOptional()
+	@IsDateString()
+	startAt?: string | null;
+
+	// Empty, the rule is used forever.
+	@IsOptional()
+	@IsDateString()
+	expireAt?: string | null;
 
 	@IsBoolean()
 	isActive: boolean;

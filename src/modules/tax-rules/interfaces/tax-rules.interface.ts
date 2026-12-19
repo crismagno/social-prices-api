@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 import ChargeRulesEnum from '../../../shared/common/charge-rules/charge-rules.enum';
+import { IChargeRegion } from '../../../shared/common/charge-rules/charge-rules.type';
 import { ICreatedAtEntity } from '../../../shared/common/global/created-at.interface';
 import { IUpdatedAtEntity } from '../../../shared/common/global/updated-at.interface';
 
@@ -23,5 +24,16 @@ export interface ITaxRuleEntity extends ICreatedAtEntity, IUpdatedAtEntity {
 	storeIds: mongoose.Schema.Types.ObjectId[];
 	/** Empty when it is for every channel. */
 	channels: ChargeRulesEnum.Channel[];
+	/**
+	 * Where it is charged: where the sale is delivered, or the store when it is
+	 * picked up. Nothing set, anywhere. A tax has no street.
+	 */
+	region: IChargeRegion;
+	/** Its products pay none of it once their value reaches it; null, never. */
+	exemptFromAmount: number | null;
+	/** From when it is charged; null, since always. */
+	startAt: Date | null;
+	/** Until when it is charged; null, forever. */
+	expireAt: Date | null;
 	isActive: boolean;
 }

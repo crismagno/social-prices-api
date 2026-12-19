@@ -14,6 +14,9 @@ const enumOf = (values: object) => ({
 @Schema({ _id: false })
 export class ShippingRegion implements IShippingRegion {
 	@Prop({ type: [String], default: [] })
+	countryCodes: string[];
+
+	@Prop({ type: [String], default: [] })
 	stateCodes: string[];
 
 	@Prop({ type: [String], default: [] })
@@ -84,6 +87,12 @@ export class ShippingRule implements IShippingRuleEntity {
 
 	@Prop({ required: true, type: ShippingRegionSchema })
 	region: IShippingRegion;
+
+	@Prop({ type: Date, default: null })
+	startAt: Date | null;
+
+	@Prop({ type: Date, default: null })
+	expireAt: Date | null;
 
 	@Prop({ required: true, type: Boolean, default: true })
 	isActive: boolean;

@@ -745,6 +745,7 @@ describe('StoreSitesPublicService', () => {
 				'Fortaleza',
 			]);
 			expect(site.shippingRules[0].region).toEqual({
+				countryCodes: [],
 				stateCodes: ['CE'],
 				cities: [],
 				zipStart: null,
@@ -752,6 +753,8 @@ describe('StoreSitesPublicService', () => {
 				street: null,
 			});
 			expect(site.taxRules.map((rule) => rule.name)).toEqual(['ICMS']);
+			// The store of these tests has no address.
+			expect(site.storeAddress).toBeNull();
 		});
 	});
 });

@@ -118,4 +118,51 @@ describe('siteOrderChargesOf', () => {
 	it('stores no tax when no rule charges any', () => {
 		expect(charges({ taxRules: [] }).tax).toBeNull();
 	});
+
+	describe('tax by address', () => {
+		const inRegion = (stateCode: string, value: number): ITaxRule =>
+			taxRule({
+				_id: stateCode,
+				name: `ICMS ${stateCode}`,
+				value,
+				region: {
+					countryCodes: ['BR'],
+					stateCodes: [stateCode],
+					cities: [],
+					zipStart: null,
+					zipEnd: null,
+					street: null,
+				},
+			});
+
+		const rules = [inRegion('SP', 10), inRegion('CE', 20)];
+
+		const storeAddress: any = {
+			...address('Fortaleza'),
+			state: { code: 'CE', name: 'Ceará' },
+			country: { code: 'BR', name: 'Brasil' },
+		};
+
+		it('taxes a delivery by where it goes', () => {
+			expect(
+				charges({
+					taxRules: rules,
+					address: { ...address(), country: { code: 'BR', name: 'Brasil' } },
+					storeAddress,
+				}).tax,
+			).toEqual({ amount: 8, note: 'ICMS SP' });
+		});
+
+		it('taxes an order that is picked up by where the store is', () => {
+			expect(
+				charges({ taxRules: rules, address: null, storeAddress }).tax,
+			).toEqual({ amount: 16, note: 'ICMS CE' });
+		});
+
+		it('charges only the rules of anywhere when no address is known', () => {
+			expect(
+				charges({ taxRules: [...rules, taxRule()], address: null }).tax,
+			).toEqual({ amount: 8, note: 'ICMS' });
+		});
+	});
 });

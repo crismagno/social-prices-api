@@ -4,7 +4,7 @@ import ChargeRulesEnum from './charge-rules.enum';
 import {
 	IChargeAddress,
 	IChargeLine,
-	IShippingRegion,
+	IChargeRegion,
 	IShippingResult,
 	IShippingRule,
 } from './charge-rules.type';
@@ -17,7 +17,25 @@ export interface IShippingParams {
 	channel: ChargeRulesEnum.Channel;
 	/** False for a pickup, which never pays shipping. */
 	isDelivery: boolean;
+	/** When the purchase is made; now, when not given. */
+	now?: Date;
 }
+
+/** Whether a rule is valid at that moment: between its dates, if any. */
+export const isRuleCurrent = (
+	rule: {
+		startAt?: string | Date | null;
+		expireAt?: string | Date | null;
+	},
+	now: Date = new Date(),
+): boolean => {
+	const startAt: number = rule.startAt ? new Date(rule.startAt).getTime() : NaN;
+	const expireAt: number = rule.expireAt
+		? new Date(rule.expireAt).getTime()
+		: NaN;
+
+	return !(now.getTime() < startAt) && !(now.getTime() > expireAt);
+};
 
 const toCents = (amount: number): number => Math.round(amount * 100) / 100;
 
@@ -45,7 +63,9 @@ const STATE: number = 1;
 const ANYWHERE: number = 0;
 
 /** How narrow the region of a rule is: the narrowest part it sets. */
-const regionRankOf = (region: IShippingRegion): number => {
+const COUNTRY: number = 0.5;
+
+const regionRankOf = (region: IChargeRegion): number => {
 	if (normalizeText(region.street)) {
 		return STREET;
 	}
@@ -54,30 +74,51 @@ const regionRankOf = (region: IShippingRegion): number => {
 		return ZIP;
 	}
 
-	if (region.cities.length) {
+	if (region.cities?.length) {
 		return CITY;
 	}
 
-	return region.stateCodes.length ? STATE : ANYWHERE;
+	if (region.stateCodes?.length) {
+		return STATE;
+	}
+
+	return region.countryCodes?.length ? COUNTRY : ANYWHERE;
 };
 
+/** Whether the region sets anything: one that does not fits anywhere. */
+export const isRegionSet = (
+	region: IChargeRegion | null | undefined,
+): boolean =>
+	!!region &&
+	(!!region.countryCodes?.length ||
+		!!region.stateCodes?.length ||
+		!!region.cities?.length ||
+		(!!zipDigitsOf(region.zipStart) && !!zipDigitsOf(region.zipEnd)) ||
+		!!normalizeText(region.street));
+
 /** Every part the region sets must fit the address. */
-const isRegionOf = (
-	region: IShippingRegion,
-	address: IChargeAddress,
+export const isRegionOf = (
+	region: IChargeRegion | null | undefined,
+	address: IChargeAddress | null | undefined,
 ): boolean => {
-	if (
-		region.stateCodes.length &&
-		!region.stateCodes
-			.map(normalizeText)
-			.includes(normalizeText(address.stateCode))
-	) {
+	if (!region || !isRegionSet(region)) {
+		return true;
+	}
+
+	if (!address) {
 		return false;
 	}
 
+	const isAmong = (
+		values: string[] | undefined,
+		value: string | null | undefined,
+	): boolean =>
+		!values?.length || values.map(normalizeText).includes(normalizeText(value));
+
 	if (
-		region.cities.length &&
-		!region.cities.map(normalizeText).includes(normalizeText(address.city))
+		!isAmong(region.countryCodes, address.countryCode) ||
+		!isAmong(region.stateCodes, address.stateCode) ||
+		!isAmong(region.cities, address.city)
 	) {
 		return false;
 	}
@@ -95,11 +136,7 @@ const isRegionOf = (
 
 	const street: string = normalizeText(region.street);
 
-	if (street && !normalizeText(address.street).includes(street)) {
-		return false;
-	}
-
-	return true;
+	return !street || normalizeText(address.street).includes(street);
 };
 
 const isRuleOfLine = (
@@ -107,8 +144,10 @@ const isRuleOfLine = (
 	line: IChargeLine,
 	address: IChargeAddress,
 	channel: ChargeRulesEnum.Channel,
+	now: Date,
 ): boolean =>
 	rule.isActive &&
+	isRuleCurrent(rule, now) &&
 	(!rule.channels.length || rule.channels.includes(channel)) &&
 	(!rule.storeIds.length ||
 		(!!line.storeId && rule.storeIds.includes(line.storeId))) &&
@@ -191,6 +230,7 @@ export const calculateShipping = ({
 	address,
 	channel,
 	isDelivery,
+	now = new Date(),
 }: IShippingParams): IShippingResult => {
 	if (!isDelivery || !lines.length) {
 		return { amount: 0, names: [], isDeliverable: true };
@@ -205,7 +245,7 @@ export const calculateShipping = ({
 	for (const line of lines) {
 		const rule: IShippingRule | null = bestRuleOf(
 			rules.filter((candidate: IShippingRule) =>
-				isRuleOfLine(candidate, line, address, channel),
+				isRuleOfLine(candidate, line, address, channel, now),
 			),
 		);
 

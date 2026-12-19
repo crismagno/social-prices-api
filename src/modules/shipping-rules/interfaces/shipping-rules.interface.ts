@@ -30,5 +30,9 @@ export interface IShippingRuleEntity
 	/** Empty when it is for every channel. */
 	channels: ChargeRulesEnum.Channel[];
 	region: IShippingRegion;
+	/** From when it is used; null, since always. */
+	startAt: Date | null;
+	/** Until when it is used; null, forever. */
+	expireAt: Date | null;
 	isActive: boolean;
 }

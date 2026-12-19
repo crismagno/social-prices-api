@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { CreateAddressDto } from '../../shared/common/address/CreateAddress.dto';
 import ChargeRulesEnum from '../../shared/common/charge-rules/charge-rules.enum';
 import {
+	IChargeAddress,
 	IChargeLine,
 	IShippingResult,
 	IShippingRule,
@@ -13,6 +14,24 @@ import { calculateShipping } from '../../shared/common/charge-rules/shipping-cal
 import { calculateTax } from '../../shared/common/charge-rules/tax-calculator';
 import { SaleAmountNoteDto } from '../sales/interfaces/dto/createSale.dto';
 import { IStoreSiteCheckout } from './interfaces/store-site.interface';
+
+type TOrderAddress = Partial<
+	Pick<CreateAddressDto, 'address1' | 'city' | 'state' | 'zip' | 'country'>
+>;
+
+/** An address of a sale or of a store, as the rules read it. */
+export const toChargeAddress = (
+	address: TOrderAddress | null | undefined,
+): IChargeAddress | null =>
+	address
+		? {
+				countryCode: address.country?.code ?? null,
+				stateCode: address.state?.code ?? null,
+				city: address.city ?? null,
+				zip: address.zip ?? null,
+				street: address.address1 ?? null,
+		  }
+		: null;
 
 export interface ISiteOrderCharges {
 	/** Null when the site charges none, or the order is picked up. */
@@ -32,13 +51,16 @@ export const siteOrderChargesOf = ({
 	taxRules,
 	lines,
 	address,
+	storeAddress,
 }: {
 	checkout: Pick<IStoreSiteCheckout, 'isShippingCharged' | 'isTaxCharged'>;
 	shippingRules: IShippingRule[];
 	taxRules: ITaxRule[];
 	lines: IChargeLine[];
 	/** Where it is delivered; null, the store hands it over. */
-	address: Pick<CreateAddressDto, 'address1' | 'city' | 'state' | 'zip'> | null;
+	address: TOrderAddress | null;
+	/** Where the store is: what an order that is picked up is taxed by. */
+	storeAddress?: TOrderAddress | null;
 }): ISiteOrderCharges => {
 	const channel: ChargeRulesEnum.Channel = ChargeRulesEnum.Channel.SITE;
 
@@ -48,12 +70,7 @@ export const siteOrderChargesOf = ({
 		const result: IShippingResult = calculateShipping({
 			rules: shippingRules,
 			lines,
-			address: {
-				stateCode: address.state?.code ?? null,
-				city: address.city ?? null,
-				zip: address.zip ?? null,
-				street: address.address1 ?? null,
-			},
+			address: toChargeAddress(address),
 			channel,
 			isDelivery: true,
 		});
@@ -78,6 +95,7 @@ export const siteOrderChargesOf = ({
 			rules: taxRules,
 			lines,
 			channel,
+			address: toChargeAddress(address ?? storeAddress),
 		});
 
 		if (result.amount > 0) {

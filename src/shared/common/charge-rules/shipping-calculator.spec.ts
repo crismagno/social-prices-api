@@ -283,4 +283,93 @@ describe('calculateShipping', () => {
 			isDeliverable: true,
 		});
 	});
+
+	it('delivers only to the countries a rule names', () => {
+		const params = (countryCode: string | null): any => ({
+			rules: [
+				{
+					_id: 'br',
+					name: 'Brazil',
+					valueType: ShippingValueType.AMOUNT,
+					value: 10,
+					chargeMode: ChargeMode.PER_SALE,
+					freeFromAmount: null,
+					productIds: [],
+					storeIds: [],
+					channels: [],
+					region: {
+						countryCodes: ['BR'],
+						stateCodes: [],
+						cities: [],
+						zipStart: null,
+						zipEnd: null,
+						street: null,
+					},
+					isActive: true,
+					updatedAt: '2026-01-01T00:00:00.000Z',
+				},
+			],
+			lines: [{ productId: 'p', price: 10, quantity: 1, discount: 0 }],
+			address: {
+				countryCode,
+				stateCode: 'SP',
+				city: 'X',
+				zip: '1',
+				street: 'A',
+			},
+			channel: Channel.MANUAL,
+			isDelivery: true,
+		});
+
+		expect(calculateShipping(params('br')).amount).toBe(10);
+		expect(calculateShipping(params('US')).isDeliverable).toBe(false);
+	});
+
+	describe('by date', () => {
+		const now = new Date('2026-06-15T12:00:00.000Z');
+
+		const shipping = (rules: IShippingRule[]) =>
+			calculateShipping({
+				rules,
+				lines: [line()],
+				address: campinas,
+				channel: Channel.MANUAL,
+				isDelivery: true,
+				now,
+			});
+
+		it('uses a rule with no dates forever', () => {
+			expect(shipping([rule({ startAt: null, expireAt: null })]).amount).toBe(
+				15,
+			);
+		});
+
+		it('does not deliver by a rule that has not started or has expired', () => {
+			expect(
+				shipping([rule({ startAt: '2026-06-15T12:00:01.000Z' })]).isDeliverable,
+			).toBe(false);
+			expect(
+				shipping([rule({ expireAt: '2026-06-15T11:59:59.000Z' })])
+					.isDeliverable,
+			).toBe(false);
+		});
+
+		it('falls back to the rule that is current', () => {
+			const promotion = rule({
+				_id: 'promo',
+				name: 'Free in May',
+				valueType: ShippingValueType.FREE,
+				value: 0,
+				productIds: ['shirt'],
+				startAt: '2026-05-01T00:00:00.000Z',
+				expireAt: '2026-05-31T23:59:59.000Z',
+			});
+
+			expect(shipping([promotion, rule()])).toEqual({
+				amount: 15,
+				names: ['General'],
+				isDeliverable: true,
+			});
+		});
+	});
 });

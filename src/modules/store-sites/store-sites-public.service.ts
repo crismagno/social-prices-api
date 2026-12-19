@@ -53,6 +53,7 @@ import { siteFontsOf } from './store-site-fonts';
 import { siteTextStylesOf } from './store-site-text-styles';
 import { siteImageStyleOf } from './store-site-image-style';
 import { siteCheckoutOf } from './store-site-checkout';
+import { toChargeAddress } from './store-site-order-charges';
 import { siteHeaderOf } from './store-site-header';
 import { siteMarqueeStyleOf } from './store-site-marquee-style';
 import { siteFooterOf } from './store-site-footer';
@@ -136,6 +137,10 @@ export class StoreSitesPublicService {
 			discounts: await this.findDiscountRules(site, sellables),
 			shippingRules: await this.findShippingRules(site),
 			taxRules: await this.findTaxRules(site),
+			// Only what a tax reads, and only for a site that charges one.
+			storeAddress: siteCheckoutOf(site.checkout).isTaxCharged
+				? toChargeAddress(store.addresses?.[0])
+				: null,
 		};
 	}
 

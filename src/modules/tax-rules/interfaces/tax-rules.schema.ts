@@ -3,12 +3,36 @@ import mongoose from 'mongoose';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
 import ChargeRulesEnum from '../../../shared/common/charge-rules/charge-rules.enum';
+import { IChargeRegion } from '../../../shared/common/charge-rules/charge-rules.type';
 import { ITaxRuleEntity } from './tax-rules.interface';
 
 const enumOf = (values: object) => ({
 	values: Object.keys(values),
 	message: '{VALUE} is not supported',
 });
+
+@Schema({ _id: false })
+export class TaxRegion implements IChargeRegion {
+	@Prop({ type: [String], default: [] })
+	countryCodes: string[];
+
+	@Prop({ type: [String], default: [] })
+	stateCodes: string[];
+
+	@Prop({ type: [String], default: [] })
+	cities: string[];
+
+	@Prop({ type: String, default: null })
+	zipStart: string | null;
+
+	@Prop({ type: String, default: null })
+	zipEnd: string | null;
+
+	@Prop({ type: String, default: null })
+	street: string | null;
+}
+
+export const TaxRegionSchema = SchemaFactory.createForClass(TaxRegion);
 
 @Schema()
 export class TaxRule implements ITaxRuleEntity {
@@ -48,6 +72,18 @@ export class TaxRule implements ITaxRuleEntity {
 
 	@Prop({ type: [String], default: [] })
 	channels: ChargeRulesEnum.Channel[];
+
+	@Prop({ type: TaxRegionSchema, default: () => ({}) })
+	region: TaxRegion;
+
+	@Prop({ type: Number, default: null })
+	exemptFromAmount: number | null;
+
+	@Prop({ type: Date, default: null })
+	startAt: Date | null;
+
+	@Prop({ type: Date, default: null })
+	expireAt: Date | null;
 
 	@Prop({ required: true, type: Boolean, default: true })
 	isActive: boolean;
