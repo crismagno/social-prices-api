@@ -1,4 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+	Injectable,
+	Logger,
+} from '@nestjs/common';
 
 import { ISendEmailParams } from './email-transport.types';
 
@@ -55,7 +58,7 @@ export default class EmailTransportService {
 	public async sendEmail(params: ISendEmailParams): Promise<string | null> {
 		try {
 			const stopSendRealEmails: boolean = Boolean(
-				process.env?.EMAIL_SEND_REAL_EMAILS === 'true',
+				process.env?.STOP_SEND_REAL_EMAILS === 'true',
 			);
 
 			if (stopSendRealEmails) {
